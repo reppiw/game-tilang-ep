@@ -4,6 +4,7 @@ import { planDay } from './game/rules'
 import Game from './components/Game'
 import { Intro, Briefing, Recap, End } from './components/Screens'
 import './App.css'
+import './booth.css'
 
 const START = { score: 0, rep: 100, trust: 100 }
 

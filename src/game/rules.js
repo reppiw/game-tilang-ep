@@ -124,7 +124,7 @@ export const LEGAL = {
 }
 
 const DECOYS = [
-  'Motor ini saya beli bekas, Pak, tapi sudah balik nama dan suratnya lengkap.',
+  'Kendaraan ini saya beli bekas, Pak, tapi sudah balik nama dan suratnya lengkap.',
   'Mesinnya baru dirawat di bengkel resmi, Pak. Nomornya masih sama kok.',
   'Platnya baru diganti sesuai STNK, Pak. Silakan dicek.',
 ]
@@ -170,7 +170,7 @@ export function makeCase(dayCfg, spec, id) {
   }
 
   if (has('CC_MISMATCH') && model) {
-    stnkCC = rand([110, 125, 200, 250].filter((c) => c !== model.cc))
+    stnkCC = rand(model.altCC || [110, 125, 200, 250].filter((c) => c !== model.cc))
   }
 
   const physColor = rand(phys.bodyColors)

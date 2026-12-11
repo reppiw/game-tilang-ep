@@ -234,3 +234,5 @@
   .paper h1 { font-size: 40px; }
   .row { grid-template-columns: 112px 1fr auto; }
 }
+
+.tabs { flex-wrap: wrap; }

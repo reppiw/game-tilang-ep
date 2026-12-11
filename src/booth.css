@@ -1,0 +1,126 @@
+/* =====================================================================
+   POS JAGA: gaya & layout baru.
+   >>> TEMPAT MEMASANG DESAIN SENDIRI (gambar) <<<
+   Taruh gambar di folder  public/art/  lalu aktifkan salah satu baris di :root:
+     --art-scene : latar adegan di belakang kendaraan (jalan, langit, gedung)
+     --art-frame : bingkai/jendela pos, PNG transparan di tengahnya
+     --art-desk  : tekstur / ilustrasi meja kerja
+   Contoh:  --art-scene: url('/art/jalan.png');
+   ===================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap');
+
+:root {
+  --art-scene: none;
+  --art-frame: none;
+  --art-desk: none;
+  --hand: 'Caveat', 'Special Elite', cursive;
+  --ink: #2b1d14; --paper: #f3e9cc; --paper-2: #e2d4ae; --line: #b79f6c;
+  --mustard: #d9892b; --olive: #4f7a5a; --red: #b4432f; --teal: #3f7f86; --amber: #c9831f;
+}
+body { background: linear-gradient(#f3d39c 0%, #de9c62 52%, #5b4333 100%) fixed; color: var(--ink); }
+
+/* layar teks (intro, briefing, rekap) */
+.paper { box-shadow: 0 2px 0 var(--line), 0 18px 34px rgba(60, 30, 10, .45); transform: rotate(-.5deg); position: relative; }
+.paper::before { content: ''; position: absolute; top: -14px; left: 50%; width: 110px; height: 26px; margin-left: -55px; background: rgba(217, 137, 43, .55); transform: rotate(2deg); }
+.badge { background: var(--red); color: #fff3df; transform: rotate(-1.5deg); }
+.btn.primary { background: var(--red); color: #fff3df; box-shadow: 0 3px 0 #6e2a1c; border-radius: 6px; }
+.btn.primary:hover { background: #c9533c; }
+
+/* ============ pos jaga ============ */
+.booth { height: 100vh; min-height: 640px; display: grid; grid-template-rows: minmax(250px, 46vh) minmax(0, 1fr); position: relative; overflow: hidden; }
+
+.win { position: relative; overflow: hidden; border-bottom: 14px solid #3a281b; box-shadow: 0 6px 0 #1f140c; }
+.sky { position: absolute; inset: 0; background: radial-gradient(circle at 78% 30%, #fff1c9 0 40px, rgba(255, 241, 201, 0) 120px), linear-gradient(#f7dca3, #eda66c 62%); }
+.far { position: absolute; left: 0; right: 0; bottom: 34%; height: 30%; background: #a76f55; opacity: .55;
+  clip-path: polygon(0 60%, 6% 60%, 6% 30%, 12% 30%, 12% 55%, 20% 55%, 20% 18%, 27% 18%, 27% 50%, 36% 50%, 36% 35%, 43% 35%, 43% 62%, 55% 62%, 55% 22%, 62% 22%, 62% 48%, 72% 48%, 72% 30%, 80% 30%, 80% 58%, 90% 58%, 90% 40%, 100% 40%, 100% 100%, 0 100%); }
+.road { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background:
+  repeating-linear-gradient(90deg, transparent 0 70px, #efe3c0 70px 130px) 0 55% / 100% 5px no-repeat,
+  linear-gradient(#5a524b, #3d3731); border-top: 4px solid #2b2420; }
+.art-scene, .art-frame, .art-desk { position: absolute; inset: 0; pointer-events: none; background: center / cover no-repeat; }
+.art-scene { background-image: var(--art-scene); }
+.art-frame { background-image: var(--art-frame); z-index: 6; background-size: 100% 100%; }
+.art-desk { background-image: var(--art-desk); z-index: 0; }
+.shadow { position: absolute; left: 50%; bottom: 5%; width: 40%; height: 7%; transform: translateX(-50%); background: radial-gradient(ellipse, rgba(0, 0, 0, .5), transparent 70%); }
+.motor { position: absolute; z-index: 2; left: 0; right: 0; margin: 0 auto; bottom: 6%; height: 72%; width: auto; max-width: 62%; object-fit: contain; transition: filter 1.1s ease; animation: ride .6s cubic-bezier(.2, .8, .3, 1); -webkit-mask-image: none; mask-image: none; }
+.queue { position: absolute; z-index: 1; left: 5%; bottom: 8%; display: flex; gap: 6px; }
+.queue i { width: 22px; height: 38px; background: #2b2420; border-radius: 10px 10px 3px 3px; opacity: .55; }
+.cap { position: absolute; z-index: 7; left: 6.5%; bottom: 12px; font-family: var(--hand); font-size: 19px; color: #fff3df; text-shadow: 0 1px 3px #000; }
+
+/* kanopi + tiang jendela */
+.frame { position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  border-left: 5vw solid #4a3220; border-right: 5vw solid #4a3220;
+  border-image: none; }
+.frame::before { content: ''; position: absolute; top: 0; left: -5vw; right: -5vw; height: 30px;
+  background: repeating-linear-gradient(90deg, #b4432f 0 46px, #f3e9cc 46px 92px); border-bottom: 5px solid #3a281b; box-shadow: 0 5px 8px rgba(0, 0, 0, .35); }
+
+/* bubble ucapan pengemudi */
+.bubble { position: absolute; z-index: 4; top: 84px; right: calc(5vw + 24px); width: min(310px, 34vw); background: #fffaf0; border: 2px solid var(--ink); border-radius: 20px 20px 20px 4px; padding: 8px 14px 10px; box-shadow: 3px 4px 0 rgba(43, 29, 20, .35); transform: rotate(1deg); }
+.bubble::after { content: ''; position: absolute; left: 26px; bottom: -14px; border: 8px solid transparent; border-top: 8px solid var(--ink); }
+.bubble b { font-size: 13px; letter-spacing: 1px; font-weight: 500; text-transform: uppercase; }
+.bubble p { margin: 2px 0 0; font-family: var(--hand); font-size: 22px; line-height: 1.05; }
+.bubble em { color: var(--red); font-style: normal; }
+.mood { font-family: var(--hand); font-size: 17px; text-transform: none; letter-spacing: 0; margin-left: 6px; }
+.mood.m0 { color: var(--olive); } .mood.m1 { color: var(--amber); } .mood.m2 { color: var(--red); }
+
+/* label gantung */
+.tags { position: absolute; z-index: 7; top: 40px; left: calc(5vw + 16px); right: calc(5vw + 16px); display: flex; gap: 10px; align-items: flex-start; pointer-events: none; }
+.tag-chip { background: var(--paper); border: 1.5px solid var(--ink); padding: 3px 10px 4px; box-shadow: 2px 3px 0 rgba(43, 29, 20, .4); transform: rotate(-1.2deg); line-height: 1.1; }
+.tag-chip:nth-child(even) { transform: rotate(1deg); }
+.tag-chip small { display: block; font-family: var(--hand); font-size: 15px; color: #6b5636; }
+.tag-chip b { font-size: 19px; font-weight: 600; }
+.tag-chip.day { background: var(--mustard); } .tag-chip.day span { display: block; font-family: var(--hand); font-size: 16px; }
+.gauges label { display: block; font-family: var(--hand); font-size: 15px; color: #6b5636; }
+.gauges i { display: block; width: 110px; height: 6px; background: rgba(43, 29, 20, .2); }
+.gauges u { display: block; height: 100%; background: var(--olive); transition: width .3s; } .gauges u.low { background: var(--red); }
+.btn-help { pointer-events: auto; margin-left: auto; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 18px; }
+.timebar { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; height: 8px; background: rgba(0, 0, 0, .35); }
+.timebar i { display: block; height: 100%; background: #f0b84a; transition: width .25s linear; } .timebar i.low { background: var(--red); }
+.timebar span { position: absolute; right: 8px; bottom: 10px; font-family: var(--hand); font-size: 20px; color: #fff3df; text-shadow: 0 1px 3px #000; }
+
+/* ============ meja kerja ============ */
+.desk { position: relative; padding: 18px 4vw 14px; display: grid; gap: 10px 18px; align-items: start; overflow: auto;
+  grid-template-columns: minmax(150px, 190px) minmax(0, 1.05fr) minmax(0, 1.05fr) minmax(150px, 190px); grid-template-areas: "note stnk book stamps" "note tools tools stamps";
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .07) 0 2px, transparent 2px 11px), linear-gradient(#8b5a35, #5f3b22); }
+.desk > * { position: relative; z-index: 1; } .desk > .art-desk { position: absolute; z-index: 0; }
+
+.doc { background: var(--paper); color: var(--ink); padding: 8px 12px 10px; box-shadow: 2px 5px 12px rgba(0, 0, 0, .5); background-image: repeating-linear-gradient(0deg, rgba(120, 90, 40, .05) 0 1px, transparent 1px 24px); }
+.doc h3 { margin: 0 0 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 20px; letter-spacing: 3px; font-weight: 700; border-bottom: 2px solid var(--ink); }
+.doc h3 small { font-family: var(--hand); font-size: 17px; letter-spacing: 0; font-weight: 500; color: #6b5636; }
+.stnk-doc { grid-area: stnk; transform: rotate(-1.2deg); border-top: 10px solid #3f7f86; }
+.book-doc { grid-area: book; transform: rotate(.9deg); border-left: 16px solid #4f7a5a; background-color: #e9e2c4; }
+.book-doc h3 { letter-spacing: 1px; font-size: 17px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 3px; margin-left: auto; letter-spacing: 0; }
+.tabs button { border: 1.5px solid var(--ink); background: transparent; font-size: 11.5px; padding: 1px 6px; color: var(--ink); }
+.tabs button.on { background: var(--ink); color: var(--paper); }
+.doc .row { grid-template-columns: 112px 1fr auto; min-height: 22px; border-bottom: 1px dotted #a58f5f; }
+.doc .row .lab { font-size: 11px; } .doc .row .val { font-size: 13px; }
+.row.hit { background: rgba(180, 67, 47, .2); }
+
+.note { grid-area: note; background: #f2dc7a; padding: 14px 12px 10px; transform: rotate(-2.2deg); box-shadow: 2px 5px 10px rgba(0, 0, 0, .45); max-height: 100%; overflow: auto; font-family: var(--hand); color: #3d2d12; }
+.note h4 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+.note .blank { margin: 0; font-size: 18px; line-height: 1.05; color: #6b5636; }
+.n-entry { border-top: 1.5px dashed rgba(61, 45, 18, .4); padding: 3px 0; }
+.n-entry b { font-size: 19px; } .n-entry p { margin: 0; font-size: 17px; line-height: 1.05; }
+.note .t-ok { color: #3b6b45; } .note .t-bad { color: var(--red); font-weight: 700; } .note .t-info { color: #5c4a28; } .note .t-legal { color: #2d6a73; }
+
+.tools { grid-area: tools; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tools-l { font-family: var(--hand); font-size: 22px; color: #f3e9cc; display: flex; align-items: center; gap: 8px; }
+.tools-l em { display: flex; gap: 3px; } .tools-l i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #f0b84a; } .tools-l i.on { background: #f0b84a; }
+.tool { background: #d9a441; color: var(--ink); border: 2px solid #3a281b; border-radius: 22px; padding: 5px 14px 5px 8px; font-size: 14px; font-weight: 500; box-shadow: 0 3px 0 #3a281b; display: flex; gap: 6px; align-items: center; }
+.tool:not(:disabled):hover { background: #f0b84a; transform: translateY(-2px); }
+.tool:disabled:not(.done) { opacity: .4; }
+.tool.done { background: #8fb8a0; box-shadow: none; transform: translateY(2px); }
+
+.stamps { grid-area: stamps; display: grid; gap: 12px; }
+.stampbtn { text-align: center; background: #f3e9cc; border: 4px solid currentColor; border-radius: 6px; padding: 8px 6px 6px; box-shadow: 0 6px 0 rgba(0, 0, 0, .45); transition: transform .1s; }
+.stampbtn b { display: block; font-size: 22px; letter-spacing: 3px; } .stampbtn small { font-family: var(--type); font-size: 11px; color: var(--ink); }
+.stampbtn.loloskan { color: #3f7a55; transform: rotate(-2deg); } .stampbtn.tilang { color: #b8741a; transform: rotate(1.5deg); } .stampbtn.amankan { color: #b4432f; transform: rotate(-1deg); }
+.stampbtn:not(:disabled):hover { transform: translateY(-5px) rotate(0); }
+.stampbtn:not(:disabled):active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0, 0, 0, .45); }
+.stampbtn:disabled { filter: grayscale(.7) brightness(.8); }
+
+@media (max-width: 960px) {
+  .booth { height: auto; overflow: visible; grid-template-rows: 300px auto; }
+  .desk { grid-template-columns: 1fr; grid-template-areas: "stnk" "book" "tools" "stamps" "note"; }
+  .stamps { grid-template-columns: repeat(3, 1fr); } .bubble { width: 56vw; top: 80px; right: 6vw; } .motor { max-width: 78%; } .tags { flex-wrap: wrap; }
+}

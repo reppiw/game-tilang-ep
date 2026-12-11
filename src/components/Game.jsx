@@ -155,96 +155,65 @@ export default function Game({ dayCfg, queue, stats, onDayEnd, onHelp }) {
   const lastFlaws = useMemo(() => c.flaws.map((f) => FLAWS[f]), [c])
 
   return (
-    <div className="game">
-      {/* ================= HUD ================= */}
-      <header className="hud">
-        <div className="hud-day">
-          <b>HARI {dayCfg.day}</b>
-          <span>{dayCfg.name}, {dayCfg.date}</span>
-        </div>
-        <div className="hud-item">
-          <small>ANTREAN</small>
-          <b>{idx + 1} / {total}</b>
-        </div>
-        <div className="hud-item">
-          <small>SKOR</small>
-          <b>{stats.score + local.score}</b>
-        </div>
-        <div className="hud-bar timer">
-          <small>WAKTU MOTOR INI: {Math.ceil(timeLeft)} DTK</small>
-          <div className="bar"><i className={pct < 25 ? 'low' : ''} style={{ width: `${pct}%` }} /></div>
-        </div>
-        <div className="hud-bar">
-          <small>REPUTASI</small>
-          <div className="bar"><i style={{ width: `${local.rep}%` }} className={local.rep < 40 ? 'low' : ''} /></div>
-        </div>
-        <div className="hud-bar">
-          <small>KEPERCAYAAN</small>
-          <div className="bar"><i style={{ width: `${local.trust}%` }} className={local.trust < 40 ? 'low' : ''} /></div>
-        </div>
-        <button className="btn-help" onClick={() => setHelpOpen(true)} title="Panduan">?</button>
-      </header>
-
-      {/* ================= ATAS ================= */}
-      <section className="top">
-        <div className="scene" style={{ '--sbg': c.bg }}>
-          <div className="scene-sky" />
-          <div className="scene-road" />
-          <img
-            key={c.id}
-            className="motor"
-            src={c.img}
-            alt="Motor yang diperiksa"
-            style={{ filter: revealed ? (c.imgFilter || 'none') : 'grayscale(.95) contrast(.92) brightness(.97)' }}
-          />
-          <div className="scene-cap">
-            {revealed ? 'Warna asli terlihat dari dekat' : 'Berdebu dan jauh: warna belum bisa dipastikan'}
-          </div>
-          <div className="queue-dots" title="Motor yang masih menunggu">
-            {Array.from({ length: waiting }).map((_, i) => <span key={i}>🏍</span>)}
-          </div>
+    <div className="booth">
+      {/* ===== JENDELA POS ===== */}
+      <section className="win" style={{ '--sbg': c.bg }}>
+        <div className="sky" /><div className="far" /><div className="road" />
+        <div className="art-scene" />
+        <div className="shadow" />
+        <img
+          key={c.id}
+          className="motor"
+          src={c.img}
+          alt="Kendaraan yang diperiksa"
+          style={{ filter: revealed ? (c.imgFilter || 'none') : 'grayscale(.9) contrast(.92) brightness(.97)' }}
+        />
+        <div className="queue" title="Kendaraan yang masih menunggu">
+          {Array.from({ length: waiting }).map((_, i) => <i key={i} />)}
         </div>
 
-        <div className="side">
-          <div className="driver">
-            <div className="driver-head">
-              <div className="avatar">🧑</div>
-              <div>
-                <b>{c.ktp}</b>
-                <small>KTP pengemudi</small>
-              </div>
-              <div className={`susp s${sus}`}>
-                <small>KECURIGAAN</small>
-                <div className="susp-seg"><i /><i /><i /></div>
-                <b>{SUSPICION_LABEL[sus]}</b>
-              </div>
-            </div>
-            <p className="speech">
-              “{c.statement}”
-              {c.pressure && <em className="pressure"> “{c.pressure}”</em>}
-            </p>
-          </div>
-
-          <div className="log">
-            <div className="log-title">CATATAN PEMERIKSAAN</div>
-            {log.length === 0 && <p className="muted">Belum ada temuan. Bandingkan STNK dengan data pabrik (klik baris STNK yang tidak cocok) dan gunakan titik periksa.</p>}
-            {log.map((e, i) => (
-              <div className="log-entry" key={i}>
-                <b>{e.title}</b>
-                {e.lines.map((l, j) => <p key={j} className={`t-${l.tone}`}>{l.t}</p>)}
-              </div>
-            ))}
-          </div>
+        <div className="bubble">
+          <b>{c.ktp} <span className={`mood m${sus}`}>{SUSPICION_LABEL[sus]}</span></b>
+          <p>“{c.statement}”{c.pressure && <em> “{c.pressure}”</em>}</p>
         </div>
+
+        <div className="frame" />
+        <div className="art-frame" />
+
+        <header className="tags">
+          <div className="tag-chip day"><b>HARI {dayCfg.day}</b><span>{dayCfg.name}</span></div>
+          <div className="tag-chip"><small>antrean</small><b>{idx + 1}/{total}</b></div>
+          <div className="tag-chip"><small>skor</small><b>{stats.score + local.score}</b></div>
+          <div className="tag-chip gauges">
+            <label>reputasi<i><u className={local.rep < 40 ? 'low' : ''} style={{ width: `${local.rep}%` }} /></i></label>
+            <label>percaya<i><u className={local.trust < 40 ? 'low' : ''} style={{ width: `${local.trust}%` }} /></i></label>
+          </div>
+          <button className="btn-help" onClick={() => setHelpOpen(true)} title="Panduan">?</button>
+        </header>
+        <div className="timebar" title={`${Math.ceil(timeLeft)} detik`}>
+          <i className={pct < 25 ? 'low' : ''} style={{ width: `${pct}%` }} />
+          <span>{Math.ceil(timeLeft)}″</span>
+        </div>
+        <div className="cap">{revealed ? 'warna asli terlihat dari dekat' : 'berdebu & jauh, warna belum pasti'}</div>
       </section>
 
-      {/* ================= TENGAH ================= */}
-      <section className="docs">
-        <div className="card stnk">
-          <div className="card-head">
-            <b>STNK</b>
-            <small>Klik baris yang tidak cocok untuk menandai</small>
-          </div>
+      {/* ===== MEJA KERJA ===== */}
+      <section className="desk">
+        <div className="art-desk" />
+
+        <aside className="note">
+          <h4>catatan</h4>
+          {log.length === 0 && <p className="blank">Belum ada temuan. Cocokkan STNK dengan buku pabrik, coret yang janggal, pakai alat periksa.</p>}
+          {log.map((e, i) => (
+            <div className="n-entry" key={i}>
+              <b>{e.title}</b>
+              {e.lines.map((l, j) => <p key={j} className={`t-${l.tone}`}>{l.t}</p>)}
+            </div>
+          ))}
+        </aside>
+
+        <article className="doc stnk-doc">
+          <h3>STNK <small>klik baris yang tidak cocok</small></h3>
           {ROWS.map((r) => {
             const mk = marks[r.key]
             return (
@@ -260,17 +229,17 @@ export default function Game({ dayCfg, queue, stats, onDayEnd, onHelp }) {
               </button>
             )
           })}
-        </div>
+        </article>
 
-        <div className="card book">
-          <div className="card-head">
-            <b>DATA PABRIK</b>
-            <div className="tabs">
+        <article className="doc book-doc">
+          <h3>
+            Buku Pabrik
+            <span className="tabs">
               {Object.keys(CATALOG).map((k) => (
                 <button key={k} className={k === tab ? 'on' : ''} onClick={() => setTab(k)}>{k}</button>
               ))}
-            </div>
-          </div>
+            </span>
+          </h3>
           {viewingOther && (
             <div className="warn-line">
               {c.factoryKey
@@ -287,39 +256,28 @@ export default function Game({ dayCfg, queue, stats, onDayEnd, onHelp }) {
               </div>
             )
           })}
-          <div className="std">
-            <b>Standar pabrik:</b> Ban {m.tire}. Lampu: {m.light}. Knalpot: {m.exhaust}.
-          </div>
-        </div>
-      </section>
+          <div className="std"><b>Standar pabrik:</b> Ban {m.tire}. Lampu: {m.light}. Knalpot: {m.exhaust}.</div>
+        </article>
 
-      {/* ================= BAWAH ================= */}
-      <section className="controls">
-        <div className="points">
-          <div className="points-head">
-            <b>TITIK PERIKSA</b>
-            <span className="pp">{Array.from({ length: dayCfg.points }).map((_, i) => <i key={i} className={i < pointsLeft ? 'on' : ''} />)} sisa {pointsLeft}</span>
-          </div>
-          <div className="pt-grid">
-            {POINTS.map((p) => (
-              <button
-                key={p.id}
-                className={`pt ${used[p.id] ? 'done' : ''}`}
-                onClick={() => doInspect(p)}
-                disabled={!!used[p.id] || pointsLeft <= 0 || !!feedback}
-                title={p.desc}
-              >
-                <span className="pt-t">{p.icon} {p.title}</span>
-                <span className="pt-d">{used[p.id] ? 'Sudah diperiksa, lihat catatan' : p.desc}</span>
-              </button>
-            ))}
-          </div>
+        <div className="tools">
+          <span className="tools-l">alat periksa <em>{Array.from({ length: dayCfg.points }).map((_, i) => <i key={i} className={i < pointsLeft ? 'on' : ''} />)}</em></span>
+          {POINTS.map((p) => (
+            <button
+              key={p.id}
+              className={`tool ${used[p.id] ? 'done' : ''}`}
+              onClick={() => doInspect(p)}
+              disabled={!!used[p.id] || pointsLeft <= 0 || !!feedback}
+              title={p.desc}
+            >
+              <span>{p.icon}</span>{p.title}
+            </button>
+          ))}
         </div>
-        <div className="decisions">
+
+        <div className="stamps">
           {Object.entries(ACTIONS).map(([k, a]) => (
-            <button key={k} className={`dec ${k}`} onClick={() => decide(k)} disabled={!!feedback}>
-              <span>{a.icon} {a.label}</span>
-              <small>{a.hint}</small>
+            <button key={k} className={`stampbtn ${k}`} onClick={() => decide(k)} disabled={!!feedback}>
+              <b>{a.label}</b><small>{a.hint}</small>
             </button>
           ))}
         </div>

@@ -1,5 +1,10 @@
 import varioImg from '../assets/motor-vario.webp'
 import xsrImg from '../assets/motor-xsr.webp'
+import hrvImg from '../assets/hrv.webp'
+import rushImg from '../assets/rush.webp'
+import beatImg from '../assets/beat.webp'
+import aeroxImg from '../assets/aerox.webp'
+import calyaImg from '../assets/calya.webp'
 
 export const CATALOG = {
   'Honda Vario 150': {
@@ -30,6 +35,79 @@ export const CATALOG = {
     bg: '#8c8a84',
     bodyColors: ['Hijau', 'Abu-abu'],
   },
+  'Honda HR-V': {
+    brand: 'Honda',
+    years: [2021, 2026],
+    cc: 1500,
+    altCC: [1200, 1800, 2000],
+    colors: ['Perak', 'Hitam', 'Putih', 'Merah'],
+    frame: 'MRHRV1',
+    engine: 'L15B',
+    tire: '215/60 R17 (semua roda)',
+    light: 'LED standar pabrik',
+    exhaust: 'Standar pabrik, peredam utuh (maks. 85 dB)',
+    img: hrvImg,
+    bg: '#8f9298',
+    bodyColors: ['Perak'],
+  },
+  'Toyota Rush GR Sport': {
+    brand: 'Toyota',
+    years: [2018, 2026],
+    cc: 1500,
+    altCC: [1200, 1800, 2000],
+    colors: ['Hitam', 'Putih', 'Perak', 'Merah'],
+    frame: 'MHKE8F',
+    engine: '2NR',
+    tire: '215/60 R17 (semua roda)',
+    light: 'LED proyektor standar pabrik',
+    exhaust: 'Standar pabrik, peredam utuh (maks. 85 dB)',
+    img: rushImg,
+    bg: '#85888c',
+    bodyColors: ['Hitam'],
+  },
+  'Honda BeAT Street': {
+    brand: 'Honda',
+    years: [2020, 2026],
+    cc: 110,
+    colors: ['Abu-abu', 'Hitam', 'Putih', 'Merah'],
+    frame: 'MH1JM0',
+    engine: 'JM05E',
+    tire: '80/90-14 (depan) • 90/90-14 (belakang)',
+    light: 'LED standar pabrik',
+    exhaust: 'Standar pabrik, peredam utuh (maks. 85 dB)',
+    img: beatImg,
+    bg: '#8e8c86',
+    bodyColors: ['Abu-abu'],
+  },
+  'Yamaha Aerox 155': {
+    brand: 'Yamaha',
+    years: [2021, 2026],
+    cc: 155,
+    colors: ['Hitam', 'Biru', 'Abu-abu', 'Merah'],
+    frame: 'MH3SG6',
+    engine: 'G3H4E',
+    tire: '110/80-14 (depan) • 140/70-14 (belakang)',
+    light: 'LED standar pabrik',
+    exhaust: 'Standar pabrik, peredam utuh (maks. 85 dB)',
+    img: aeroxImg,
+    bg: '#8a8a88',
+    bodyColors: ['Hitam'],
+  },
+  'Toyota Calya': {
+    brand: 'Toyota',
+    years: [2019, 2026],
+    cc: 1200,
+    altCC: [1000, 1500, 1800],
+    colors: ['Merah', 'Putih', 'Perak', 'Hitam'],
+    frame: 'MHKA6G',
+    engine: '3NR',
+    tire: '185/65 R15 (semua roda)',
+    light: 'Halogen standar pabrik',
+    exhaust: 'Standar pabrik, peredam utuh (maks. 85 dB)',
+    img: calyaImg,
+    bg: '#8d8984',
+    bodyColors: ['Merah'],
+  },
 }
 
 export const FAKE_TYPES = [
@@ -37,6 +115,11 @@ export const FAKE_TYPES = [
   { name: 'Yamaha XSR 200', cc: 200 },
   { name: 'Honda Vario 150X', cc: 150 },
   { name: 'Yamaha XSR 155 Turbo', cc: 155 },
+  { name: 'Yamaha Aerox 250', cc: 250 },
+  { name: 'Honda HR-V 2000', cc: 2000 },
+  { name: 'Honda BeAT 160', cc: 160 },
+  { name: 'Toyota Rush 2500', cc: 2500 },
+  { name: 'Toyota Calya Turbo', cc: 1300 },
 ]
 
 export const COLOR_FILTER = {
@@ -167,7 +250,7 @@ export const HINTS = {
     'Itu tanda di platnya memang belum diganti, Pak. STNK-nya kan sudah jalan.',
   ],
   FRAME_TAMPER: [
-    'Motor ini saya beli bekas dari teman, Pak.',
+    'Kendaraan ini saya beli bekas dari teman, Pak.',
     'Ini motor titipan saudara, Pak. Saya cuma pakai.',
     'Waktu dicuci rangkanya memang agak kotor, Pak.',
   ],
@@ -204,7 +287,7 @@ export const HINTS = {
   STICKER: ['Stiker doang, Pak, buat gaya.'],
   LED_LEGAL: ['Lampunya LED standar, Pak. Ada tulisan SNI-nya.'],
   SPOUSE: ['Ini motor suami saya, Pak. Saya disuruh antar ke bengkel.'],
-  RUST: ['Motornya sudah tua, Pak, jadi agak karatan. Tapi surat lengkap.'],
+  RUST: ['Kendaraannya sudah tua, Pak, jadi agak karatan. Tapi surat lengkap.'],
   CLEAN: [
     'Mau ke kantor, Pak.',
     'Baru servis kemarin, Pak.',
