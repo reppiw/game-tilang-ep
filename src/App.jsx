@@ -1,122 +1,75 @@
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { DAYS, TIPS } from './game/data'
+import { planDay } from './game/rules'
+import Game from './components/Game'
+import { Intro, Briefing, Recap, End } from './components/Screens'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const START = { score: 0, rep: 100, trust: 100 }
+
+export default function App() {
+  const [phase, setPhase] = useState('intro')
+  const [dayIdx, setDayIdx] = useState(0)
+  const [queue, setQueue] = useState([])
+  const [stats, setStats] = useState(START)
+  const [history, setHistory] = useState([])
+  const [lastResult, setLastResult] = useState(null)
+  const [gameOver, setGameOver] = useState(false)
+  const [runId, setRunId] = useState(0)
+
+  const dayCfg = DAYS[dayIdx]
+
+  const startRun = () => {
+    setDayIdx(0)
+    setStats(START)
+    setHistory([])
+    setGameOver(false)
+    setLastResult(null)
+    setRunId((n) => n + 1)
+    setPhase('briefing')
+  }
+
+  const openPost = () => {
+    setQueue(planDay(dayCfg))
+    setPhase('play')
+  }
+
+  const endDay = (res) => {
+    const ns = { score: stats.score + res.score, rep: res.rep, trust: res.trust }
+    setStats(ns)
+    setHistory((h) => [...h, res])
+    setLastResult(res)
+    setGameOver(res.gameOver)
+    setPhase('recap')
+  }
+
+  const afterRecap = () => {
+    if (gameOver || dayIdx + 1 >= DAYS.length) {
+      setPhase('end')
+    } else {
+      setDayIdx(dayIdx + 1)
+      setPhase('briefing')
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <main className="app">
+      {phase === 'intro' && <Intro onStart={startRun} />}
+      {phase === 'briefing' && <Briefing key={`${runId}-${dayIdx}`} dayCfg={dayCfg} onOpen={openPost} />}
+      {phase === 'play' && (
+        <Game key={`${runId}-${dayIdx}`} dayCfg={dayCfg} queue={queue} stats={stats} onDayEnd={endDay} />
+      )}
+      {phase === 'recap' && (
+        <Recap
+          dayCfg={dayCfg}
+          result={lastResult}
+          stats={stats}
+          tip={TIPS[dayIdx % TIPS.length]}
+          last={gameOver || dayIdx + 1 >= DAYS.length}
+          onNext={afterRecap}
+        />
+      )}
+      {phase === 'end' && <End history={history} stats={stats} gameOver={gameOver} onRestart={startRun} />}
+    </main>
   )
 }
-
-export default App
