@@ -1,0 +1,285 @@
+import * as THREE from 'three'
+import { createEnvironmentTextures } from './textures'
+import { buildRoadAndInspectionArea } from './builders/environment'
+import { buildCheckpointBooth } from './builders/booth'
+import { buildCheckpointProps } from './builders/props'
+import { buildSurroundings } from './builders/surroundings'
+import { createVehicleTextures } from './vehicles/vehicleTextures'
+import { VehicleQueueManager } from './vehicles/VehicleQueueManager'
+import { SceneOptimizer } from './optimization/SceneOptimizer'
+
+// Seated Officer POV inside the Pos Petugas behind the desk, looking out through the front window
+const BOOTH_CAMERA_POS = new THREE.Vector3(0.0, 1.88, -7.25)
+const BASE_LOOK_TARGET = new THREE.Vector3(0.35, 0.9, -2.0)
+
+const DEFAULT_FOV = 47
+const FOCUS_FOV = 33
+const MIN_FOV = 24
+const MAX_FOV = 56
+const MAX_YAW_OFFSET = 0.34
+const MAX_PITCH_OFFSET = 0.16
+
+function disposeObjectSubtree(root) {
+  root.traverse((obj) => {
+    if (obj.geometry) {
+      obj.geometry.dispose()
+    }
+    if (obj.material) {
+      const materials = Array.isArray(obj.material) ? obj.material : [obj.material]
+      for (const mat of materials) {
+        mat.dispose()
+      }
+    }
+  })
+}
+
+/**
+ * Initializes and mounts the 3D Motorcycle Inspection Simulator scene with
+ * Seated Officer Booth POV, rendering optimizations, and Stage 3 Vehicle Queue Manager.
+ */
+export function createInspectionScene(container, callbacks = {}) {
+  const { onStatsUpdate = null, onQueueUpdate = null } = callbacks
+  const envTextures = createEnvironmentTextures()
+  const vehicleTextures = createVehicleTextures()
+  const optimizer = new SceneOptimizer()
+
+  // Scene & atmosphere
+  const scene = new THREE.Scene()
+  scene.background = new THREE.Color('#9ecae8')
+  scene.fog = new THREE.Fog('#b5d7ee', 34, 76)
+
+  // Seated Officer Perspective Camera inside the Pos Petugas
+  const initialWidth = container.clientWidth || window.innerWidth
+  const initialHeight = container.clientHeight || window.innerHeight
+  const camera = new THREE.PerspectiveCamera(DEFAULT_FOV, initialWidth / Math.max(initialHeight, 1), 0.15, 120)
+  camera.position.copy(BOOTH_CAMERA_POS)
+
+  const baseDir = BASE_LOOK_TARGET.clone().sub(BOOTH_CAMERA_POS).normalize()
+  const baseYaw = Math.atan2(-baseDir.x, -baseDir.z)
+  const basePitch = Math.asin(baseDir.y)
+
+  let yawOffset = 0
+  let pitchOffset = 0
+  let targetFov = DEFAULT_FOV
+  let currentFov = DEFAULT_FOV
+
+  const applyCameraOrientation = () => {
+    const aspect = (container.clientWidth || window.innerWidth) / Math.max(container.clientHeight || window.innerHeight, 1)
+    camera.aspect = aspect
+    const aspectBoost = aspect < 1.4 ? (1.4 - aspect) * 12 : 0
+    camera.fov = THREE.MathUtils.clamp(currentFov + aspectBoost, MIN_FOV, 62)
+
+    const euler = new THREE.Euler(
+      basePitch + pitchOffset,
+      baseYaw + yawOffset,
+      0,
+      'YXZ',
+    )
+    camera.quaternion.setFromEuler(euler)
+    camera.updateProjectionMatrix()
+  }
+  applyCameraOrientation()
+
+  // Renderer with optimized soft shadows and filmic tone mapping
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setSize(initialWidth, initialHeight)
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.06
+  renderer.domElement.style.display = 'block'
+  renderer.domElement.style.width = '100%'
+  renderer.domElement.style.height = '100%'
+
+  container.appendChild(renderer.domElement)
+
+  // Lighting rig
+  const hemiLight = new THREE.HemisphereLight('#dff0ff', '#6c6558', 0.94)
+  hemiLight.position.set(0, 24, 0)
+  scene.add(hemiLight)
+
+  const ambientLight = new THREE.AmbientLight('#ffffff', 0.26)
+  scene.add(ambientLight)
+
+  const sunLight = new THREE.DirectionalLight('#fff4de', 2.35)
+  sunLight.position.set(14, 22, -10)
+  sunLight.target.position.set(0, 0, 0)
+  sunLight.castShadow = true
+  sunLight.shadow.mapSize.width = 1536
+  sunLight.shadow.mapSize.height = 1536
+  sunLight.shadow.camera.near = 4
+  sunLight.shadow.camera.far = 54
+  sunLight.shadow.camera.left = -14
+  sunLight.shadow.camera.right = 14
+  sunLight.shadow.camera.top = 13
+  sunLight.shadow.camera.bottom = -13
+  sunLight.shadow.bias = -0.0005
+  scene.add(sunLight)
+  scene.add(sunLight.target)
+
+  const fillLight = new THREE.DirectionalLight('#b4d4ff', 0.5)
+  fillLight.position.set(-14, 10, 14)
+  scene.add(fillLight)
+
+  // Build world modules with optimizer integration
+  scene.add(buildRoadAndInspectionArea(envTextures, optimizer))
+  const { group: boothGroup, beaconDomeMat } = buildCheckpointBooth(envTextures)
+  scene.add(boothGroup)
+  optimizer.registerCullable(boothGroup, { alwaysVisible: true })
+
+  const propsGroup = buildCheckpointProps(envTextures, optimizer)
+  scene.add(propsGroup)
+  const boomPivot = propsGroup.userData.boomPivot
+
+  scene.add(buildSurroundings(envTextures, optimizer))
+
+  // Stage 3 Vehicle Queue Manager
+  const vehicleLayer = new THREE.Group()
+  vehicleLayer.name = 'InspectionVehicleLayer'
+  scene.add(vehicleLayer)
+
+  const queueManager = new VehicleQueueManager(vehicleLayer, vehicleTextures, {
+    queueSpacing: 3.2,
+    onStateChange: onQueueUpdate,
+  })
+  queueManager.resetTrialQueue()
+
+  // Constrained inside-booth observation controls (drag to glance slightly, wheel to zoom)
+  let isDragging = false
+  let lastPointerX = 0
+  let lastPointerY = 0
+
+  const handlePointerDown = (e) => {
+    isDragging = true
+    lastPointerX = e.clientX
+    lastPointerY = e.clientY
+  }
+
+  const handlePointerMove = (e) => {
+    if (!isDragging) return
+    const dx = e.clientX - lastPointerX
+    const dy = e.clientY - lastPointerY
+    lastPointerX = e.clientX
+    lastPointerY = e.clientY
+
+    yawOffset = THREE.MathUtils.clamp(yawOffset + dx * 0.0022, -MAX_YAW_OFFSET, MAX_YAW_OFFSET)
+    pitchOffset = THREE.MathUtils.clamp(pitchOffset + dy * 0.0018, -MAX_PITCH_OFFSET, MAX_PITCH_OFFSET)
+  }
+
+  const handlePointerUp = () => {
+    isDragging = false
+  }
+
+  const handleWheel = (e) => {
+    e.preventDefault()
+    targetFov = THREE.MathUtils.clamp(targetFov + e.deltaY * 0.015, MIN_FOV, MAX_FOV)
+  }
+
+  const dom = renderer.domElement
+  dom.addEventListener('pointerdown', handlePointerDown)
+  window.addEventListener('pointermove', handlePointerMove)
+  window.addEventListener('pointerup', handlePointerUp)
+  dom.addEventListener('wheel', handleWheel, { passive: false })
+
+  // Resize handling
+  const handleResize = () => {
+    const width = container.clientWidth || window.innerWidth
+    const height = container.clientHeight || window.innerHeight
+    applyCameraOrientation()
+    renderer.setSize(width, height)
+  }
+  window.addEventListener('resize', handleResize)
+
+  const resetCamera = () => {
+    yawOffset = 0
+    pitchOffset = 0
+    targetFov = DEFAULT_FOV
+  }
+
+  const zoomBy = (delta) => {
+    targetFov = THREE.MathUtils.clamp(targetFov + delta, MIN_FOV, MAX_FOV)
+  }
+
+  const setFocusVehicle = (focused) => {
+    if (focused) {
+      yawOffset = 0
+      pitchOffset = 0
+      targetFov = FOCUS_FOV
+    } else {
+      targetFov = DEFAULT_FOV
+    }
+  }
+
+  // Render loop
+  let frameId = 0
+  const clock = new THREE.Clock()
+  let lastTelemetryAt = -1
+
+  const buildRenderStats = () => ({
+    ...optimizer.lastStats,
+    drawCalls: renderer.info.render.calls,
+    triangles: renderer.info.render.triangles,
+    fov: Math.round(camera.fov),
+    yawDeg: Math.round((yawOffset * 180) / Math.PI),
+  })
+
+  const animate = () => {
+    const dt = clock.getDelta()
+    const elapsed = clock.elapsedTime
+
+    queueManager.update(dt)
+
+    if (boomPivot) {
+      const targetGateRot = queueManager.isExitGateOpenNeeded() ? -1.15 : -0.62
+      boomPivot.rotation.x += (targetGateRot - boomPivot.rotation.x) * Math.min(1, 5.0 * dt)
+    }
+
+    beaconDomeMat.emissiveIntensity = 0.8 + Math.sin(elapsed * 4.2) * 0.6
+
+    currentFov += (targetFov - currentFov) * 0.14
+    applyCameraOrientation()
+
+    optimizer.update(camera)
+    renderer.render(scene, camera)
+
+    if (onStatsUpdate && elapsed - lastTelemetryAt >= 0.25) {
+      lastTelemetryAt = elapsed
+      onStatsUpdate(buildRenderStats())
+    }
+
+    frameId = window.requestAnimationFrame(animate)
+  }
+  animate()
+
+  return {
+    resetCamera,
+    zoomBy,
+    setFocusVehicle,
+    completeAndCallNext: () => queueManager.completeCurrentAndCallNext(),
+    enqueueVehicle: (category = null) => queueManager.enqueueVehicle(category),
+    resetQueue: () => queueManager.resetTrialQueue(),
+    setQueueSpacing: (spacing) => queueManager.setQueueSpacing(spacing),
+    rotateInspectSide: (delta) => queueManager.rotateInspectSide(delta),
+    setInspectSide: (idx) => queueManager.setInspectSide(idx),
+    getQueueSnapshot: () => queueManager.getSnapshot(),
+    dispose() {
+      window.cancelAnimationFrame(frameId)
+      window.removeEventListener('resize', handleResize)
+      dom.removeEventListener('pointerdown', handlePointerDown)
+      window.removeEventListener('pointermove', handlePointerMove)
+      window.removeEventListener('pointerup', handlePointerUp)
+      dom.removeEventListener('wheel', handleWheel)
+
+      queueManager.clearAll()
+      disposeObjectSubtree(scene)
+      envTextures.dispose()
+      vehicleTextures.dispose()
+      renderer.dispose()
+
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement)
+      }
+    },
+  }
+}
