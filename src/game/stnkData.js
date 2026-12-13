@@ -1,7 +1,18 @@
 /**
- * Fictional STNK document variations and field definitions for Stage 4.
- * Strictly visual/educational document data (no factory spec database or final verdict system).
+ * Fictional STNK document variations, field definitions, answer key (verdict),
+ * and rider dialog lines. All names and numbers are fictional (for learning only).
  */
+
+export const ACTION_ORDER = ['loloskan', 'tilang', 'amankan']
+
+/** In-game "today" used to judge expiry. Shown in the STNK viewer. */
+export const GAME_TODAY = '15-06-2026'
+
+export const ACTIONS = {
+  loloskan: { label: 'LOLOSKAN', hint: 'Dokumen dan fisik cocok', icon: '✅' },
+  tilang: { label: 'TILANG', hint: 'Pelanggaran administratif', icon: '📝' },
+  amankan: { label: 'AMANKAN', hint: 'Dokumen palsu / janggal berat', icon: '🚨' },
+}
 
 export const STNK_FIELDS = [
   { key: 'nomorRegistrasi', label: 'Nomor Registrasi', code: 'NO. REG' },
@@ -19,6 +30,13 @@ export const STNK_FIELDS = [
 export const STNK_VARIATIONS = [
   {
     id: 'stnk-matic-valid',
+    gender: 'L',
+    verdict: { action: 'loloskan', flawFields: [], reason: 'Semua data STNK sesuai dan masih berlaku. Nomor registrasi sama dengan pelat, jenis sesuai fisik, pajak aktif.' },
+    lines: {
+      salam: 'Selamat siang, Pak. Ada pemeriksaan rutin ya? Silakan, Pak.',
+      stnk: 'Ini STNK-nya, Pak. Semua lengkap kok, baru diperpanjang.',
+      alasan: 'Motor ini baru saya beli tahun lalu, Pak. Pajaknya selalu saya bayar tepat waktu.',
+    },
     vehicleCategory: 'matic',
     plateOnVehicle: 'B 3492 UMP',
     regDateLabel: '18-09-2023',
@@ -38,6 +56,13 @@ export const STNK_VARIATIONS = [
   },
   {
     id: 'stnk-bebek-pajak-mati',
+    gender: 'P',
+    verdict: { action: 'tilang', flawFields: ['statusPajak'], reason: 'Pajak kendaraan mati sejak 10-04-2024, sudah lewat dari tanggal hari ini. Ini pelanggaran administratif, bukan pemalsuan.' },
+    lines: {
+      salam: 'Siang, Pak. Aduh, saya buru-buru mau ke pasar, Pak.',
+      stnk: 'Ini STNK-nya, Pak. Agak lecek, maaf ya.',
+      alasan: 'Iya Pak, pajaknya belum sempat saya bayar. Kemarin buat biaya sekolah anak, Pak.',
+    },
     vehicleCategory: 'bebek',
     plateOnVehicle: 'D 5104 VBR',
     regDateLabel: '10-04-2019',
@@ -57,6 +82,13 @@ export const STNK_VARIATIONS = [
   },
   {
     id: 'stnk-sport-jenis-beda',
+    gender: 'L',
+    verdict: { action: 'amankan', flawFields: ['tipe', 'jenis'], reason: 'STNK menyebut Beat Street (matic), tetapi fisiknya motor sport. STNK ini bukan milik motor tersebut, dugaan dokumen palsu atau motor hasil kejahatan.' },
+    lines: {
+      salam: 'Siang, Pak. Ada apa ya, Pak? Saya lagi mau ke kampus.',
+      stnk: 'Ini, Pak. STNK-nya asli kok, Pak. Beneran.',
+      alasan: 'Motor ini beli dari teman, Pak. Suratnya ya cuma itu yang dikasih.',
+    },
     vehicleCategory: 'sport',
     plateOnVehicle: 'B 6729 TZX',
     regDateLabel: '22-11-2022',
@@ -75,26 +107,14 @@ export const STNK_VARIATIONS = [
     },
   },
   {
-    id: 'stnk-naked-rangka-janggal',
-    vehicleCategory: 'naked',
-    plateOnVehicle: 'F 2948 KLA',
-    regDateLabel: '05-01-2024',
-    samsatOffice: 'SAMSAT BOGOR KOTA',
-    data: {
-      nomorRegistrasi: 'F 2948 KLA',
-      namaPemilik: 'BUDI SANTOSO',
-      merek: 'YAMAHA',
-      tipe: 'XSR 155 / MT-15',
-      jenis: 'SEPEDA MOTOR NAKED',
-      tahunPembuatan: '2024',
-      nomorRangka: 'MH3-XXXX-0000 (TIDAK LENGKAP)',
-      nomorMesin: 'G3N4E-0098123',
-      masaBerlaku: '05-01-2029',
-      statusPajak: 'LUNAS / AKTIF S/D 05-01-2027',
-    },
-  },
-  {
     id: 'stnk-matic-nopol-beda',
+    gender: 'P',
+    verdict: { action: 'tilang', flawFields: ['nomorRegistrasi'], reason: 'Nomor registrasi di STNK (L 8810 QWE) berbeda dengan pelat di motor (B 5519 KTR). Pelat tidak sesuai dokumen: pelanggaran, ditilang.' },
+    lines: {
+      salam: 'Siang, Pak. Saya mau ke kantor, Pak.',
+      stnk: 'Ini STNK-nya, Pak.',
+      alasan: 'Platnya? Oh itu pinjam dari motor saudara, Pak. Plat motor saya lagi diurus.',
+    },
     vehicleCategory: 'matic',
     plateOnVehicle: 'B 5519 KTR',
     regDateLabel: '09-07-2024',
@@ -114,6 +134,13 @@ export const STNK_VARIATIONS = [
   },
   {
     id: 'stnk-bebek-valid',
+    gender: 'L',
+    verdict: { action: 'loloskan', flawFields: [], reason: 'Data lengkap dan cocok dengan fisik. Masa berlaku STNK dan pajak masih aktif.' },
+    lines: {
+      salam: 'Siang, Pak! Silakan, saya siap diperiksa.',
+      stnk: 'Ini STNK dan pajaknya, Pak. Masih berlaku semua.',
+      alasan: 'Motor ini buat kerja harian, Pak. Rutin servis dan bayar pajak kok.',
+    },
     vehicleCategory: 'bebek',
     plateOnVehicle: 'B 4127 HPR',
     regDateLabel: '12-06-2022',
@@ -131,7 +158,142 @@ export const STNK_VARIATIONS = [
       statusPajak: 'LUNAS / AKTIF S/D 12-06-2027',
     },
   },
+  {
+    id: 'stnk-sport-valid',
+    gender: 'L',
+    verdict: { action: 'loloskan', flawFields: [], reason: 'Tipe, jenis, tahun, nomor rangka, dan masa berlaku semuanya wajar dan cocok dengan motor sport di depan Anda.' },
+    lines: {
+      salam: 'Selamat siang, Pak. Silakan diperiksa, Pak.',
+      stnk: 'Ini STNK-nya, Pak. Baru saya perpanjang bulan lalu.',
+      alasan: 'Motor ini hobi akhir pekan saja, Pak. Selalu saya rawat.',
+    },
+    vehicleCategory: 'sport',
+    plateOnVehicle: 'B 1844 SRK',
+    regDateLabel: '14-03-2023',
+    samsatOffice: 'SAMSAT DEPOK',
+    data: {
+      nomorRegistrasi: 'B 1844 SRK',
+      namaPemilik: 'FIKRI RAMADHAN',
+      merek: 'HONDA',
+      tipe: 'CBR150R',
+      jenis: 'SEPEDA MOTOR SPORT',
+      tahunPembuatan: '2023',
+      nomorRangka: 'MH1KC4210PK118203',
+      nomorMesin: 'KC42E-1118190',
+      masaBerlaku: '14-03-2028',
+      statusPajak: 'LUNAS / AKTIF S/D 14-03-2027',
+    },
+  },
+  {
+    id: 'stnk-naked-valid',
+    gender: 'L',
+    verdict: { action: 'loloskan', flawFields: [], reason: 'Dokumen lengkap, nomor registrasi sama dengan pelat, jenis sesuai fisik naked, pajak dan STNK masih aktif.' },
+    lines: {
+      salam: 'Siang, Pak. Wah, ada razia ya. Silakan, Pak.',
+      stnk: 'Ini STNK-nya, Pak. Lengkap, Pak.',
+      alasan: 'Saya pakai motor ini buat ngojek online, Pak. Surat harus selalu lengkap.',
+    },
+    vehicleCategory: 'naked',
+    plateOnVehicle: 'T 4408 NKD',
+    regDateLabel: '20-08-2022',
+    samsatOffice: 'SAMSAT KARAWANG',
+    data: {
+      nomorRegistrasi: 'T 4408 NKD',
+      namaPemilik: 'YOGA PRASETYO',
+      merek: 'HONDA',
+      tipe: 'CB150R STREETFIRE',
+      jenis: 'SEPEDA MOTOR NAKED',
+      tahunPembuatan: '2022',
+      nomorRangka: 'MH1KC2110NK204815',
+      nomorMesin: 'KC21E-1204799',
+      masaBerlaku: '20-08-2027',
+      statusPajak: 'LUNAS / AKTIF S/D 20-08-2027',
+    },
+  },
+  {
+    id: 'stnk-naked-rangka-janggal',
+    gender: 'L',
+    verdict: { action: 'amankan', flawFields: ['nomorRangka'], reason: 'Nomor rangka tidak lengkap dan tertulis TIDAK LENGKAP (MH3-XXXX-0000). Nomor rangka dikikir atau dipalsukan, dugaan motor curian.' },
+    lines: {
+      salam: 'Selamat siang, Pak. Sudah lama saya nggak kena razia, hehe.',
+      stnk: 'Nih, Pak. Silakan dicek. Jangan lama-lama ya, Pak.',
+      alasan: 'Nomor rangka? Wah, saya kurang paham, Pak. Dari dulu sudah begitu.',
+    },
+    vehicleCategory: 'naked',
+    plateOnVehicle: 'F 2948 KLA',
+    regDateLabel: '05-01-2024',
+    samsatOffice: 'SAMSAT BOGOR KOTA',
+    data: {
+      nomorRegistrasi: 'F 2948 KLA',
+      namaPemilik: 'BUDI SANTOSO',
+      merek: 'YAMAHA',
+      tipe: 'XSR 155 / MT-15',
+      jenis: 'SEPEDA MOTOR NAKED',
+      tahunPembuatan: '2024',
+      nomorRangka: 'MH3-XXXX-0000 (TIDAK LENGKAP)',
+      nomorMesin: 'G3N4E-0098123',
+      masaBerlaku: '05-01-2029',
+      statusPajak: 'LUNAS / AKTIF S/D 05-01-2027',
+    },
+  },
+  {
+    id: 'stnk-sport-stnk-habis',
+    gender: 'L',
+    verdict: { action: 'tilang', flawFields: ['masaBerlaku'], reason: 'Masa berlaku STNK berakhir 03-03-2026, sudah lewat dari hari ini. STNK harus diperpanjang lima tahunan, jadi ditilang.' },
+    lines: {
+      salam: 'Siang, Pak. Ada yang bisa saya bantu?',
+      stnk: 'Ini, Pak. Hmm, mudah-mudahan masih berlaku ya.',
+      alasan: 'Wah, saya kira lima tahunnya masih tahun depan, Pak. Lupa ngecek tanggalnya.',
+    },
+    vehicleCategory: 'sport',
+    plateOnVehicle: 'E 2285 ANT',
+    regDateLabel: '03-03-2021',
+    samsatOffice: 'SAMSAT CIREBON',
+    data: {
+      nomorRegistrasi: 'E 2285 ANT',
+      namaPemilik: 'ANTON WIJAYA',
+      merek: 'YAMAHA',
+      tipe: 'R15 V3 VVA',
+      jenis: 'SEPEDA MOTOR SPORT',
+      tahunPembuatan: '2018',
+      nomorRangka: 'MH3RG3110JK050992',
+      nomorMesin: 'G3C2E-0050981',
+      masaBerlaku: '03-03-2026',
+      statusPajak: 'LUNAS / AKTIF S/D 03-03-2027',
+    },
+  },
+  {
+    id: 'stnk-matic-tahun-mustahil',
+    gender: 'P',
+    verdict: { action: 'amankan', flawFields: ['tahunPembuatan'], reason: 'Tahun pembuatan 2031 berada di masa depan, padahal STNK terdaftar 2024. Tahun mustahil: dokumen dipalsukan atau diubah.' },
+    lines: {
+      salam: 'Selamat siang, Pak. Saya mau antar anak sekolah, Pak.',
+      stnk: 'Ini STNK-nya, Pak. Tolong cepat ya, Pak.',
+      alasan: 'Tahunnya? Saya nggak lihat, Pak. Dapat suratnya dari biro jasa, Pak.',
+    },
+    vehicleCategory: 'matic',
+    plateOnVehicle: 'B 9021 LIA',
+    regDateLabel: '11-05-2024',
+    samsatOffice: 'SAMSAT JAKARTA TIMUR',
+    data: {
+      nomorRegistrasi: 'B 9021 LIA',
+      namaPemilik: 'LIA AMELIA',
+      merek: 'HONDA',
+      tipe: 'SCOOPY STYLISH',
+      jenis: 'SEPEDA MOTOR MATIC',
+      tahunPembuatan: '2031',
+      nomorRangka: 'MH1JM0210RK300415',
+      nomorMesin: 'JM02E-1300402',
+      masaBerlaku: '11-05-2029',
+      statusPajak: 'LUNAS / AKTIF S/D 11-05-2027',
+    },
+  },
 ]
+
+/** Human-readable owner name from STNK (UPPERCASE -> Title Case). */
+export function ownerDisplayName(stnk) {
+  return stnk.data.namaPemilik.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+}
 
 /**
  * Selects a matching STNK variation for the spawned vehicle category,

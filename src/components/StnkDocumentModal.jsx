@@ -12,6 +12,9 @@ export default function StnkDocumentModal({
   fieldMarks = {},
   onToggleFieldMark,
   onClose,
+  riderSpeech = null,
+  onAskRider = null,
+  todayLabel = null,
 }) {
   const [zoom, setZoom] = useState(1)
   const [selectedKey, setSelectedKey] = useState('nomorRegistrasi')
@@ -99,6 +102,11 @@ export default function StnkDocumentModal({
               <span className="ml-1 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-sky-300">
                 Pelat Fisik: {plateOnVehicle}
               </span>
+              {todayLabel && (
+                <span className="ml-1 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-amber-300">
+                  Hari ini: {todayLabel}
+                </span>
+              )}
             </div>
           </div>
 
@@ -145,6 +153,13 @@ export default function StnkDocumentModal({
             </button>
           </div>
         </div>
+
+        {riderSpeech && (
+          <div className="border-b border-slate-700/80 bg-sky-950/60 px-4 py-2 text-sm text-sky-100">
+            <span className="mr-2 text-[10px] font-bold tracking-wider text-sky-300 uppercase">{riderSpeech.name}:</span>
+            “{riderSpeech.text}”
+          </div>
+        )}
 
         {/* Scrollable Document Inspection Stage */}
         <div
@@ -296,6 +311,15 @@ export default function StnkDocumentModal({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            {onAskRider && (
+              <button
+                type="button"
+                onClick={onAskRider}
+                className="rounded-lg bg-sky-500/90 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+              >
+                Tanya Pengendara
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onToggleFieldMark(selectedField.key, 'checked')}

@@ -38,7 +38,7 @@ function disposeObjectSubtree(root) {
  * Seated Officer Booth POV, rendering optimizations, and Stage 3 Vehicle Queue Manager.
  */
 export function createInspectionScene(container, callbacks = {}) {
-  const { onStatsUpdate = null, onQueueUpdate = null } = callbacks
+  const { onStatsUpdate = null, onQueueUpdate = null, onEvent = null } = callbacks
   const envTextures = createEnvironmentTextures()
   const vehicleTextures = createVehicleTextures()
   const optimizer = new SceneOptimizer()
@@ -142,6 +142,7 @@ export function createInspectionScene(container, callbacks = {}) {
   const queueManager = new VehicleQueueManager(vehicleLayer, vehicleTextures, {
     queueSpacing: 3.2,
     onStateChange: onQueueUpdate,
+    onEvent,
   })
   queueManager.resetTrialQueue()
 
@@ -262,6 +263,17 @@ export function createInspectionScene(container, callbacks = {}) {
     setQueueSpacing: (spacing) => queueManager.setQueueSpacing(spacing),
     rotateInspectSide: (delta) => queueManager.rotateInspectSide(delta),
     setInspectSide: (idx) => queueManager.setInspectSide(idx),
+    setRiderSpeaking: (speaking) => queueManager.setActiveRiderSpeaking(speaking),
+    /** Screen position (px, relative to the canvas) just above the active rider's head. */
+    projectRiderHead: () => {
+      const head = queueManager.getActiveRiderHead(new THREE.Vector3())
+      if (!head) return null
+      head.project(camera)
+      if (head.z > 1) return null
+      const w = container.clientWidth || window.innerWidth
+      const h = container.clientHeight || window.innerHeight
+      return { x: (head.x * 0.5 + 0.5) * w, y: (-head.y * 0.5 + 0.5) * h }
+    },
     getQueueSnapshot: () => queueManager.getSnapshot(),
     dispose() {
       window.cancelAnimationFrame(frameId)
