@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { createMotorcycleModel, VEHICLE_CATEGORIES } from './createMotorcycleModel'
-import { pickStnkVariation } from '../../game/stnkData'
+import { createRider } from './createRider'
+import { pickStnkVariation, ownerDisplayName } from '../../game/stnkData'
 
 const WHEEL_RADIUS_BY_CATEGORY = {
   matic: 0.25,
@@ -21,6 +22,9 @@ const BAY_STOP_POS = new THREE.Vector3(0.55, BAY_FLOOR_Y, -2.0)
 const SPAWN_POS = new THREE.Vector3(-19.5, BAY_FLOOR_Y, 1.35)
 const QUEUE_HEAD_X = -6.0
 const QUEUE_LANE_Z = 1.3
+// Where the rider stands after climbing off, facing the officer in the booth
+const RIDER_STAND_POS = new THREE.Vector3(1.45, 0, -3.5)
+const OFFICER_LOOK_AT = { x: 0, z: -7.25 }
 
 function normalizeAngle(angle) {
   let a = angle
@@ -98,6 +102,7 @@ export class VehicleQueueManager {
     this.vehicleTextures = vehicleTextures
     this.queueSpacing = options.queueSpacing ?? 3.2
     this.onStateChange = options.onStateChange ?? null
+    this.onEvent = options.onEvent ?? null
 
     this.vehicles = []
     this.nextId = 1
@@ -167,6 +172,9 @@ export class VehicleQueueManager {
     model.group.rotation.y = 0
     this.vehicleLayer.add(model.group)
 
+    const rider = createRider({ category: model.category, gender: stnk.gender, seedKey: `${stnk.id}-${id}` })
+    this.vehicleLayer.add(rider.group)
+
     const vehicle = {
       id,
       category: model.category,
@@ -175,6 +183,7 @@ export class VehicleQueueManager {
       plateOnVehicle: stnk.plateOnVehicle,
       customPlateTexture,
       model,
+      rider,
       wheelRadius: WHEEL_RADIUS_BY_CATEGORY[model.category] ?? 0.28,
       status: 'approaching', // approaching | waiting | inspecting | completed
       phase: 'to_queue', // to_bay | to_queue | exiting
@@ -207,6 +216,7 @@ export class VehicleQueueManager {
       vehicle.phase = 'to_bay'
       vehicle.queueSlot = -1
       vehicle.waypoints = this.buildBayEntryWaypoints(vehicle.model.group.position)
+      this.onEvent?.({ type: 'approach', vehicleId: vehicle.id })
     } else {
       const queuedCount = this.vehicles.filter(
         (v) => v.id !== vehicle.id && (v.status === 'waiting' || v.phase === 'to_queue'),
@@ -236,6 +246,8 @@ export class VehicleQueueManager {
     for (const v of this.vehicles) {
       this.vehicleLayer.remove(v.model.group)
       disposeSubtree(v.model.group, v.customPlateTexture)
+      this.vehicleLayer.remove(v.rider.group)
+      disposeSubtree(v.rider.group)
     }
     this.vehicles = []
     this.nextId = 1
@@ -299,11 +311,14 @@ export class VehicleQueueManager {
     const current = this.getInspectingVehicle()
     if (!current) return false
 
+    // The rider climbs back on first; the motorcycle leaves once they are seated (see update()).
     current.status = 'completed'
-    current.phase = 'exiting'
-    current.waypoints = this.buildExitWaypoints()
-    current.speed = 1.4
+    current.phase = 'remounting'
+    current.waypoints = []
+    current.speed = 0
     current.maxSpeed = 5.2
+    current.rider.setSpeaking(false)
+    current.rider.startMount()
 
     this.tryDispatchNextWaiting()
     this.emitState(true)
@@ -326,6 +341,7 @@ export class VehicleQueueManager {
     nextInQueue.phase = 'to_bay'
     nextInQueue.queueSlot = -1
     nextInQueue.waypoints = this.buildBayEntryWaypoints(nextInQueue.model.group.position)
+    this.onEvent?.({ type: 'approach', vehicleId: nextInQueue.id })
     this.repositionWaitingQueue()
     this.emitState(true)
   }
@@ -413,6 +429,8 @@ export class VehicleQueueManager {
             v.status = 'inspecting'
             v.inspectSide = 0
             v.targetYaw = INSPECT_SIDES[0].angle
+            v.rider.startDismount(RIDER_STAND_POS, OFFICER_LOOK_AT)
+            this.onEvent?.({ type: 'arrived', vehicleId: v.id })
             stateDirty = true
           } else if (v.phase === 'to_queue') {
             v.status = 'waiting'
@@ -428,12 +446,27 @@ export class VehicleQueueManager {
         group.rotation.y = lerpAngle(group.rotation.y, v.targetYaw, Math.min(1, 7.0 * clampedDt))
         group.rotation.x += (0 - group.rotation.x) * Math.min(1, 8.0 * clampedDt)
       }
+
+      v.rider.update(clampedDt, group, () => {
+        stateDirty = true
+      })
+
+      // Rider seated again after an inspection: now the motorcycle may leave
+      if (v.phase === 'remounting' && v.rider.isRiding()) {
+        v.phase = 'exiting'
+        v.waypoints = this.buildExitWaypoints()
+        v.speed = 1.4
+        this.onEvent?.({ type: 'departing', vehicleId: v.id })
+        stateDirty = true
+      }
     }
 
     if (toRemove.length > 0) {
       for (const rem of toRemove) {
         this.vehicleLayer.remove(rem.model.group)
         disposeSubtree(rem.model.group, rem.customPlateTexture)
+        this.vehicleLayer.remove(rem.rider.group)
+        disposeSubtree(rem.rider.group)
       }
       this.vehicles = this.vehicles.filter((v) => !toRemove.includes(v))
     }
@@ -444,6 +477,18 @@ export class VehicleQueueManager {
     if (stateDirty) {
       this.emitState(true)
     }
+  }
+
+  /** Rider talking state (mouth + hand gesture) for the vehicle being inspected. */
+  setActiveRiderSpeaking(speaking) {
+    this.getInspectingVehicle()?.rider.setSpeaking(speaking)
+  }
+
+  /** World position above the active rider's head (for the speech bubble). */
+  getActiveRiderHead(out) {
+    const v = this.getInspectingVehicle()
+    if (!v) return null
+    return v.rider.getHeadWorld(out)
   }
 
   getSnapshot() {
@@ -460,6 +505,9 @@ export class VehicleQueueManager {
             status: active.status,
             inspectSide: active.inspectSide,
             inspectSideLabel: INSPECT_SIDES[active.inspectSide].label,
+            riderMode: active.rider.mode,
+            riderName: ownerDisplayName(active.stnk),
+            riderGender: active.stnk.gender,
           }
         : null,
       vehicles: this.vehicles.map((v) => ({
