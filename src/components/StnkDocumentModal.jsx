@@ -251,6 +251,7 @@ export default function StnkDocumentModal({
                   <div className="grid grid-cols-1 gap-2">
                     {renderDocField('nomorRangka', 'Nomor Rangka (VIN)', data.nomorRangka)}
                     {renderDocField('nomorMesin', 'Nomor Mesin', data.nomorMesin)}
+                    {renderDocField('kapasitasMesin', 'Isi Silinder (CC)', data.kapasitasMesin)}
                   </div>
                 </div>
 

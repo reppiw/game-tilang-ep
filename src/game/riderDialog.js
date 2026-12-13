@@ -1,7 +1,6 @@
 /**
- * Rider (pengendara) dialog. Every line has a stable `id`, which is also the file name
- * you can drop into public/audio/suara/<id>.mp3 to give that line a real voice.
- * If no file exists, the browser's text-to-speech reads the text instead.
+ * Rider (pengendara) dialog. Every line has a stable `id`.
+ * Lines are shown as typewriter text with a dialogue blip (see audioManager.speak).
  */
 
 const GENERIC = {

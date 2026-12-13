@@ -1,270 +1,242 @@
 /**
- * Audio for the checkpoint game.
- *
- * Put your own sound files in  public/audio/  (see PANDUAN_SUARA.md). Supported: mp3, ogg, wav.
- * Anything without a file falls back to a built-in synthesized sound (effects) or to the
- * browser's text-to-speech (rider voices), so the game is never silent while you collect files.
+ * Audio game pos pemeriksaan (Web Audio). Semua file ada di public/audio/ (lihat PANDUAN_SUARA.md).
  */
 
 const BASE = import.meta.env.BASE_URL ?? '/'
-const EXTS = ['mp3', 'ogg', 'wav']
 
-/** Sound effects. `name` = file name without extension, inside public/audio/ */
+/** volume = pengali gain, offset = detik hening di awal file yang dilewati. */
 export const SFX = {
-  'stnk-buka': { name: 'stnk-buka', volume: 0.9 },
-  stempel: { name: 'stempel', volume: 0.9 },
-  benar: { name: 'benar', volume: 0.7 },
-  salah: { name: 'salah', volume: 0.7 },
-  'motor-datang': { name: 'motor-datang', volume: 0.55 },
-  'motor-berhenti': { name: 'motor-berhenti', volume: 0.6 },
-  'motor-pergi': { name: 'motor-pergi', volume: 0.55 },
-  kereta: { name: 'kereta', volume: 0.5 },
+  'suasana-utama': { file: 'suasana-utama', volume: 0.9 },
+  suasana: { file: 'suasana', volume: 0.45 },
+  buku: { file: 'buku', volume: 6, offset: 0.72 },
+  blip: { file: 'blip', volume: 2.2 },
+  'kereta-1': { file: 'kereta-1', volume: 0.3 },
+  'kereta-2': { file: 'kereta-2', volume: 0.5 },
+  'kereta-3': { file: 'kereta-3', volume: 0.5 },
+  stnk: { file: 'stnk', volume: 1.4, offset: 0.25 },
+  stempel: { file: 'stempel', volume: 1 },
+  benar: { file: 'benar', volume: 0.6 },
+  salah: { file: 'salah', volume: 0.6 },
+  'motor-160': { file: 'motor-160', volume: 0.55, offset: 0.55 },
+  'motor-200': { file: 'motor-200', volume: 0.55 },
 }
 
-const AMBIENT_FILE = 'suasana' // optional looping road ambience
-const TRAIN_MIN_MS = 28000
-const TRAIN_MAX_MS = 55000
+const TRAINS = ['kereta-1', 'kereta-2', 'kereta-3']
+const TRAIN_FIRST_MS = [10000, 25000] // jeda kereta pertama
+const TRAIN_GAP_MS = [28000, 55000] // jeda setelah kereta sebelumnya selesai
+const AMBIENCE_ORDER = ['suasana-utama', 'suasana'] // diputar bergantian
+const AMBIENCE_CROSSFADE_S = 2
+const CHARS_PER_SECOND = 32
+
+const between = ([min, max]) => min + Math.random() * (max - min)
 
 class AudioManager {
   constructor() {
     this.ctx = null
+    this.master = null
     this.muted = false
     this.volume = 0.8
-    this.urlCache = new Map() // base name -> url | null (missing)
-    this.ambientEl = null
+    this.buffers = new Map() // id -> Promise<AudioBuffer | null>
+    this.ambient = null
+    this.ambientTimer = null
+    this.train = null
     this.trainTimer = null
-    this.currentVoice = null
-    this.speakToken = 0
+    this.lastTrain = null
+    this.session = 0
+    this.motors = new Map() // vehicleId -> { source, gain, cancelled }
+    this.speech = null
   }
 
-  /** Must be called from a user gesture (e.g. the Start button). */
+  /** Harus dipanggil dari aksi pengguna (tombol Mulai Shift). */
   unlock() {
     if (!this.ctx) {
       const Ctx = window.AudioContext || window.webkitAudioContext
-      if (Ctx) this.ctx = new Ctx()
+      if (!Ctx) return
+      this.ctx = new Ctx()
+      this.master = this.ctx.createGain()
+      this.master.gain.value = this.muted ? 0 : this.volume
+      this.master.connect(this.ctx.destination)
+      Object.keys(SFX).forEach((id) => this.load(id))
     }
-    if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {})
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {})
   }
 
   setMuted(m) {
     this.muted = m
-    if (m) {
-      this.stopSpeaking()
-      if (this.ambientEl) this.ambientEl.pause()
-    } else if (this.ambientEl) {
-      this.ambientEl.play().catch(() => {})
-    }
+    if (this.master) this.master.gain.value = m ? 0 : this.volume
   }
 
   setVolume(v) {
     this.volume = Math.min(1, Math.max(0, v))
-    if (this.ambientEl) this.ambientEl.volume = this.volume * 0.25
+    this.setMuted(this.muted)
   }
 
-  /** Finds the first existing file for `folderAndName` (tries mp3, ogg, wav). */
-  async resolve(folderAndName) {
-    if (this.urlCache.has(folderAndName)) return this.urlCache.get(folderAndName)
-    for (const ext of EXTS) {
-      const url = `${BASE}audio/${folderAndName}.${ext}`
-      try {
-        const res = await fetch(url, { method: 'HEAD' })
-        const type = res.headers.get('content-type') ?? ''
-        if (res.ok && !type.includes('text/html')) {
-          this.urlCache.set(folderAndName, url)
-          return url
-        }
-      } catch {
-        // ignore, try next extension
-      }
+  load(id) {
+    if (!this.ctx) return Promise.resolve(null)
+    if (!this.buffers.has(id)) {
+      const job = fetch(`${BASE}audio/${SFX[id].file}.mp3`)
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`)
+          return res.arrayBuffer()
+        })
+        .then((data) => this.ctx.decodeAudioData(data))
+        .catch((err) => {
+          console.warn(`Suara "${id}" gagal dimuat`, err)
+          this.buffers.delete(id)
+          return null
+        })
+      this.buffers.set(id, job)
     }
-    this.urlCache.set(folderAndName, null)
-    return null
+    return this.buffers.get(id)
   }
 
-  async playUrl(url, volume, { loop = false } = {}) {
-    const el = new Audio(url)
-    el.volume = Math.min(1, volume * this.volume)
-    el.loop = loop
-    try {
-      await el.play()
-      return el
-    } catch {
-      return null
-    }
+  start(buffer, { volume = 1, offset = 0, loop = false, rate = 1 } = {}) {
+    const source = this.ctx.createBufferSource()
+    const gain = this.ctx.createGain()
+    source.buffer = buffer
+    source.loop = loop
+    source.playbackRate.value = rate
+    gain.gain.value = volume
+    source.connect(gain).connect(this.master)
+    source.start(0, offset)
+    return { source, gain }
   }
 
-  /** Play a sound effect by id (see SFX). */
+  fadeOut(handle, seconds = 0.15) {
+    if (!handle?.source) return
+    const t = this.ctx.currentTime
+    handle.gain.gain.cancelScheduledValues(t)
+    handle.gain.gain.setValueAtTime(handle.gain.gain.value, t)
+    handle.gain.gain.linearRampToValueAtTime(0, t + seconds)
+    handle.source.stop(t + seconds)
+  }
+
+  /** Efek sekali putar. */
   async play(id) {
-    if (this.muted) return
     const def = SFX[id]
     if (!def) return
-    const url = await this.resolve(def.name)
-    if (this.muted) return
-    if (url) {
-      const el = await this.playUrl(url, def.volume)
-      if (el) return
-    }
-    this.synth(id)
+    const buffer = await this.load(id)
+    if (buffer) this.start(buffer, def)
   }
 
+  // ---------- motor ----------
+
+  /** Suara mesin satu motor. cc = kapasitas FISIK motor saat ini, bukan angka di STNK. */
+  async playMotor(vehicleId, cc, { maxSeconds } = {}) {
+    this.stopMotor(vehicleId)
+    const handle = { cancelled: false }
+    this.motors.set(vehicleId, handle)
+    const id = cc > 160 ? 'motor-200' : 'motor-160'
+    const buffer = await this.load(id)
+    if (!buffer || handle.cancelled) return
+    Object.assign(handle, this.start(buffer, SFX[id]))
+    if (maxSeconds) {
+      const end = this.ctx.currentTime + maxSeconds
+      handle.gain.gain.setValueAtTime(SFX[id].volume, end - 1.5)
+      handle.gain.gain.linearRampToValueAtTime(0, end)
+      handle.source.stop(end)
+    }
+  }
+
+  stopMotor(vehicleId, fadeSeconds = 0.6) {
+    const handle = this.motors.get(vehicleId)
+    if (!handle) return
+    this.motors.delete(vehicleId)
+    handle.cancelled = true
+    this.fadeOut(handle, fadeSeconds)
+  }
+
+  // ---------- dialog (pengganti voice acting) ----------
+
   /**
-   * Rider speech. Uses public/audio/suara/<line.id>.mp3 if present, otherwise text-to-speech.
-   * Resolves when the line has finished, so the caller can stop the mouth animation.
+   * Memunculkan teks huruf demi huruf sambil memutar dialogue blip.
+   * onProgress(jumlahHuruf) dipanggil selama teks berjalan; selesai saat teks lengkap.
    */
-  async speak(line, { gender = 'L' } = {}) {
+  speak(line, { gender = 'L', onProgress } = {}) {
     this.stopSpeaking()
-    if (this.muted) return
-    const token = this.speakToken
-    const url = await this.resolve(`suara/${line.id}`)
-    if (token !== this.speakToken || this.muted) return
+    return new Promise((done) => {
+      const speech = { handle: null, done, timer: null }
+      this.speech = speech
+      const startedAt = performance.now()
 
-    if (url) {
-      const el = await this.playUrl(url, 1)
-      if (el) {
-        this.currentVoice = el
-        await new Promise((done) => {
-          el.addEventListener('ended', done, { once: true })
-          el.addEventListener('pause', done, { once: true })
-          el.addEventListener('error', done, { once: true })
+      this.load('blip').then((buffer) => {
+        if (!buffer || this.speech !== speech) return
+        speech.handle = this.start(buffer, {
+          ...SFX.blip,
+          loop: true,
+          rate: gender === 'P' ? 1.25 : 0.95,
         })
-        if (this.currentVoice === el) this.currentVoice = null
-        return
-      }
-    }
-
-    if ('speechSynthesis' in window) {
-      await new Promise((done) => {
-        const u = new SpeechSynthesisUtterance(line.text)
-        u.lang = 'id-ID'
-        const voice = window.speechSynthesis.getVoices().find((v) => v.lang?.toLowerCase().startsWith('id'))
-        if (voice) u.voice = voice
-        u.pitch = gender === 'P' ? 1.35 : 0.85
-        u.rate = 1.02
-        u.volume = this.volume
-        u.onend = done
-        u.onerror = done
-        window.speechSynthesis.speak(u)
       })
-      return
-    }
-    // No audio of any kind: keep the bubble/mouth going for a natural reading time.
-    await new Promise((done) => setTimeout(done, Math.max(1200, line.text.length * 55)))
+
+      speech.timer = window.setInterval(() => {
+        const count = Math.floor(((performance.now() - startedAt) / 1000) * CHARS_PER_SECOND)
+        onProgress?.(Math.min(count, line.text.length))
+        if (count >= line.text.length) this.stopSpeaking()
+      }, 40)
+    })
   }
 
   stopSpeaking() {
-    this.speakToken += 1
-    if (this.currentVoice) {
-      this.currentVoice.pause()
-      this.currentVoice = null
-    }
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+    const speech = this.speech
+    if (!speech) return
+    this.speech = null
+    window.clearInterval(speech.timer)
+    this.fadeOut(speech.handle, 0.05)
+    speech.done()
   }
 
-  /** Looping road ambience (optional file) + a train passing every 30-55 s. */
-  async startAmbient() {
+  // ---------- ambience + kereta ----------
+
+  startAmbient() {
     this.stopAmbient()
-    const url = await this.resolve(AMBIENT_FILE)
-    if (url && !this.muted) {
-      this.ambientEl = await this.playUrl(url, 0.25, { loop: true })
-    }
-    const scheduleTrain = () => {
-      const delay = TRAIN_MIN_MS + Math.random() * (TRAIN_MAX_MS - TRAIN_MIN_MS)
-      this.trainTimer = window.setTimeout(() => {
-        this.play('kereta')
-        scheduleTrain()
-      }, delay)
-    }
-    scheduleTrain()
+    this.scheduleTrain(TRAIN_FIRST_MS, this.session)
+    this.playAmbience(0, this.session)
   }
 
+  /** Memutar satu ambience, lalu crossfade ke giliran berikutnya sebelum habis. */
+  async playAmbience(index, session) {
+    const id = AMBIENCE_ORDER[index % AMBIENCE_ORDER.length]
+    const buffer = await this.load(id)
+    if (!buffer || session !== this.session) return
+    const handle = this.start(buffer, { ...SFX[id], volume: 0 })
+    const now = this.ctx.currentTime
+    handle.gain.gain.setValueAtTime(0, now)
+    handle.gain.gain.linearRampToValueAtTime(SFX[id].volume, now + AMBIENCE_CROSSFADE_S)
+    this.ambient = handle
+    this.ambientTimer = window.setTimeout(() => {
+      this.fadeOut(handle, AMBIENCE_CROSSFADE_S)
+      this.playAmbience(index + 1, session)
+    }, (buffer.duration - AMBIENCE_CROSSFADE_S) * 1000)
+  }
+
+  scheduleTrain(range, session) {
+    this.trainTimer = window.setTimeout(async () => {
+      const choices = TRAINS.filter((id) => id !== this.lastTrain)
+      const id = choices[Math.floor(Math.random() * choices.length)]
+      this.lastTrain = id
+      const buffer = await this.load(id)
+      if (session !== this.session) return
+      if (!buffer) {
+        this.scheduleTrain(TRAIN_GAP_MS, session)
+        return
+      }
+      this.train = this.start(buffer, SFX[id])
+      this.train.source.onended = () => {
+        if (session === this.session) this.scheduleTrain(TRAIN_GAP_MS, session)
+      }
+    }, between(range))
+  }
+
+  /** Hentikan ambience, kereta, dan semua motor (akhir shift). */
   stopAmbient() {
-    if (this.trainTimer) window.clearTimeout(this.trainTimer)
-    this.trainTimer = null
-    if (this.ambientEl) {
-      this.ambientEl.pause()
-      this.ambientEl = null
-    }
-  }
-
-  // ---------- built-in fallback sounds (WebAudio) ----------
-
-  noiseBuffer(seconds) {
-    const ctx = this.ctx
-    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate)
-    const data = buf.getChannelData(0)
-    for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1
-    return buf
-  }
-
-  tone({ freq, freq2 = freq, start = 0, dur = 0.2, type = 'sine', gain = 0.25 }) {
-    const ctx = this.ctx
-    const t0 = ctx.currentTime + start
-    const osc = ctx.createOscillator()
-    const g = ctx.createGain()
-    osc.type = type
-    osc.frequency.setValueAtTime(freq, t0)
-    osc.frequency.linearRampToValueAtTime(freq2, t0 + dur)
-    g.gain.setValueAtTime(0, t0)
-    g.gain.linearRampToValueAtTime(gain * this.volume, t0 + 0.02)
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
-    osc.connect(g).connect(ctx.destination)
-    osc.start(t0)
-    osc.stop(t0 + dur + 0.05)
-  }
-
-  noise({ start = 0, dur = 0.3, freq = 1500, q = 0.8, gain = 0.3, type = 'bandpass' }) {
-    const ctx = this.ctx
-    const t0 = ctx.currentTime + start
-    const src = ctx.createBufferSource()
-    src.buffer = this.noiseBuffer(dur)
-    const filter = ctx.createBiquadFilter()
-    filter.type = type
-    filter.frequency.value = freq
-    filter.Q.value = q
-    const g = ctx.createGain()
-    g.gain.setValueAtTime(gain * this.volume, t0)
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
-    src.connect(filter).connect(g).connect(ctx.destination)
-    src.start(t0)
-  }
-
-  synth(id) {
-    if (!this.ctx || this.muted) return
-    switch (id) {
-      case 'stnk-buka': // paper rustle
-        this.noise({ dur: 0.14, freq: 4200, q: 0.6, gain: 0.35 })
-        this.noise({ start: 0.12, dur: 0.22, freq: 3000, q: 0.5, gain: 0.3 })
-        break
-      case 'stempel': // heavy thump
-        this.tone({ freq: 140, freq2: 45, dur: 0.22, gain: 0.7 })
-        this.noise({ dur: 0.1, freq: 600, gain: 0.4, type: 'lowpass' })
-        break
-      case 'benar':
-        this.tone({ freq: 660, dur: 0.14, gain: 0.25 })
-        this.tone({ freq: 990, start: 0.12, dur: 0.22, gain: 0.25 })
-        break
-      case 'salah':
-        this.tone({ freq: 190, freq2: 140, dur: 0.38, type: 'sawtooth', gain: 0.22 })
-        break
-      case 'motor-datang':
-        this.tone({ freq: 70, freq2: 110, dur: 1.2, type: 'sawtooth', gain: 0.1 })
-        this.noise({ dur: 1.2, freq: 220, gain: 0.12, type: 'lowpass' })
-        break
-      case 'motor-berhenti':
-        this.tone({ freq: 90, freq2: 40, dur: 0.7, type: 'sawtooth', gain: 0.1 })
-        break
-      case 'motor-pergi':
-        this.tone({ freq: 80, freq2: 190, dur: 1.4, type: 'sawtooth', gain: 0.12 })
-        this.noise({ dur: 1.4, freq: 300, gain: 0.1, type: 'lowpass' })
-        break
-      case 'kereta': // low rumble + two-tone horn
-        this.noise({ dur: 5, freq: 160, gain: 0.35, type: 'lowpass' })
-        this.tone({ freq: 392, dur: 1.4, type: 'square', gain: 0.06 })
-        this.tone({ freq: 494, dur: 1.4, type: 'square', gain: 0.06 })
-        break
-      default:
-        break
-    }
+    this.session += 1
+    window.clearTimeout(this.trainTimer)
+    window.clearTimeout(this.ambientTimer)
+    this.fadeOut(this.ambient, 0.4)
+    this.fadeOut(this.train, 0.4)
+    this.ambient = null
+    this.train = null
+    for (const id of [...this.motors.keys()]) this.stopMotor(id)
   }
 }
 

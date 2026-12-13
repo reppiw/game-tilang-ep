@@ -9,8 +9,8 @@ const ACTION_STYLE = {
 
 const RULES = [
   ['LOLOSKAN', 'bg-emerald-500/20 text-emerald-300', 'Dokumen dan fisik cocok, pajak dan STNK masih berlaku.'],
-  ['TILANG', 'bg-amber-500/20 text-amber-300', 'Pelanggaran administratif: pajak mati, STNK habis, pelat tidak sama dengan STNK.'],
-  ['AMANKAN', 'bg-rose-500/20 text-rose-300', 'Dugaan dokumen palsu atau motor curian: tahun mustahil, nomor rangka janggal, STNK bukan milik motor itu.'],
+  ['TILANG', 'bg-amber-500/20 text-amber-300', 'Pelanggaran administratif: pajak mati, STNK habis, pelat tidak sama dengan STNK, CC mesin fisik beda dari STNK (bore up).'],
+  ['AMANKAN', 'bg-rose-500/20 text-rose-300', 'Dugaan dokumen palsu atau motor curian: tahun mustahil, nomor rangka janggal, STNK bukan milik motor itu, CC di STNK beda dari buku pabrik.'],
 ]
 
 function RuleList() {
@@ -45,6 +45,7 @@ export function StartScreen({ onStart }) {
         <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm text-slate-300">
           <li>Klik <b className="text-white">Buka STNK</b>, lalu tandai baris yang janggal.</li>
           <li>Putar sisi motor dengan panah kiri/kanan. Bandingkan pelat fisik dengan STNK.</li>
+          <li>Buka <b className="text-white">Buku Pabrik</b> dan klik <b className="text-white">Cek Mesin</b>, lalu bandingkan CC-nya. Tandai baris Kapasitas Mesin jika tidak cocok.</li>
           <li>Klik <b className="text-white">Tanya Pengendara</b> kalau ada yang mencurigakan.</li>
           <li>Pilih <b className="text-white">Loloskan, Tilang, atau Amankan</b>.</li>
         </ol>

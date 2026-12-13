@@ -6,6 +6,7 @@ import { SHIFT_SIZE, judgeDecision } from '../game/scoring'
 import { getReactionLine, getRiderLines } from '../game/riderDialog'
 import { audio } from '../audio/audioManager'
 import StnkDocumentModal from './StnkDocumentModal'
+import FactoryBookModal from './FactoryBookModal'
 import {
   FeedbackOverlay,
   HelpModal,
@@ -57,6 +58,9 @@ export default function InspectionEnvironment() {
   const [feedback, setFeedback] = useState(null)
   const [helpOpen, setHelpOpen] = useState(false)
   const [muted, setMuted] = useState(false)
+  const [bookOpen, setBookOpen] = useState(false)
+  const [bookPage, setBookPage] = useState(0)
+  const [engineCheckedId, setEngineCheckedId] = useState(null)
   const [bubble, setBubble] = useState(null)
 
   const phaseRef = useRef('start')
@@ -89,9 +93,7 @@ export default function InspectionEnvironment() {
         onQueueUpdate: (nextQueue) => setQueueState(nextQueue),
         onEvent: (evt) => {
           if (phaseRef.current !== 'playing') return
-          if (evt.type === 'approach') audio.play('motor-datang')
-          else if (evt.type === 'arrived') audio.play('motor-berhenti')
-          else if (evt.type === 'departing') audio.play('motor-pergi')
+          if (evt.type === 'departing') audio.playMotor(evt.vehicleId, evt.cc, { maxSeconds: 5 })
         },
       })
       sceneApiRef.current = api
@@ -127,9 +129,14 @@ export default function InspectionEnvironment() {
   const say = useCallback(async (line, gender) => {
     speechToken.current += 1
     const token = speechToken.current
-    setBubble({ text: line.text })
+    setBubble({ text: line.text, shown: 0 })
     sceneApiRef.current?.setRiderSpeaking(true)
-    await audio.speak(line, { gender })
+    await audio.speak(line, {
+      gender,
+      onProgress: (shown) => {
+        if (token === speechToken.current) setBubble({ text: line.text, shown })
+      },
+    })
     if (token !== speechToken.current) return
     sceneApiRef.current?.setRiderSpeaking(false)
     window.setTimeout(() => {
@@ -204,6 +211,8 @@ export default function InspectionEnvironment() {
     audio.unlock()
     stopSay()
     setIsStnkOpen(false)
+    setBookOpen(false)
+    setEngineCheckedId(null)
     setFeedback(null)
     setStnkMarksByVehicle({})
     setIsFocused(false)
@@ -212,8 +221,9 @@ export default function InspectionEnvironment() {
     stnkSpokenRef.current = null
     spawnedRef.current = 4 // resetQueue spawns 4 motorcycles
     setGame(emptyGame())
+    audio.stopAmbient()
+    phaseRef.current = 'playing' // sebelum resetQueue agar motor pertama ikut bersuara
     sceneApiRef.current?.resetQueue()
-    phaseRef.current = 'playing'
     setPhase('playing')
     audio.startAmbient()
   }
@@ -228,11 +238,21 @@ export default function InspectionEnvironment() {
   const handleOpenStnk = () => {
     if (!active) return
     setIsStnkOpen(true)
-    audio.play('stnk-buka')
+    audio.play('stnk')
     if (stnkSpokenRef.current !== active.id) {
       stnkSpokenRef.current = active.id
       window.setTimeout(() => say(getRiderLines(active.stnk).stnk, active.riderGender), 500)
     }
+  }
+
+  const handleCloseStnk = () => {
+    audio.play('stnk')
+    setIsStnkOpen(false)
+  }
+
+  const toggleBook = () => {
+    audio.play('buku')
+    setBookOpen((open) => !open)
   }
 
   const handleAskRider = () => {
@@ -247,11 +267,13 @@ export default function InspectionEnvironment() {
     const n = g.decided + 1
 
     stopSay()
+    if (isStnkOpen) audio.play('stnk')
     audio.play('stempel')
     window.setTimeout(() => audio.play(result.correct ? 'benar' : 'salah'), 450)
     window.setTimeout(() => say(getReactionLine(action), active.riderGender), 900)
 
     setIsStnkOpen(false)
+    setBookOpen(false)
     setGame((prev) => {
       const streak = result.correct ? prev.streak + 1 : 0
       return {
@@ -374,7 +396,7 @@ export default function InspectionEnvironment() {
       </div>
 
       {/* Top-center: vehicle observation + STNK + ask rider */}
-      <div className="pointer-events-auto absolute top-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/85 px-3 py-2 text-slate-100 shadow-xl backdrop-blur-sm">
+      <div className="pointer-events-auto absolute top-4 left-1/2 z-10 flex w-max max-w-[max(24rem,calc(100vw-44rem))] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/85 px-3 py-2 text-slate-100 shadow-xl backdrop-blur-sm">
         <button
           type="button"
           disabled={!canAct}
@@ -437,6 +459,26 @@ export default function InspectionEnvironment() {
           title="Tanya pengendara tentang kendaraannya"
         >
           Tanya Pengendara
+        </button>
+
+        <button
+          type="button"
+          disabled={!canAct}
+          onClick={() => setEngineCheckedId(activeId)}
+          className="rounded-lg bg-emerald-500 px-3 py-1 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+          title="Ukur kapasitas mesin yang terpasang"
+        >
+          {canAct && engineCheckedId === activeId ? `Mesin: ${active.stnk.engineCc} CC` : 'Cek Mesin'}
+        </button>
+
+        <button
+          type="button"
+          disabled={!playing}
+          onClick={toggleBook}
+          className="rounded-lg bg-amber-800 px-3 py-1 text-xs font-bold text-amber-50 shadow-sm transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+          title="Buka buku data pabrik"
+        >
+          Buku Pabrik
         </button>
       </div>
 
@@ -532,7 +574,8 @@ export default function InspectionEnvironment() {
           <span className="mb-0.5 block text-[10px] font-bold tracking-wider text-sky-700 uppercase">
             {active?.riderName ?? 'Pengendara'}
           </span>
-          {bubble.text}
+          {bubble.text.slice(0, bubble.shown)}
+          <span className="invisible">{bubble.text.slice(bubble.shown)}</span>
         </div>
       )}
 
@@ -542,11 +585,15 @@ export default function InspectionEnvironment() {
           vehicle={active}
           fieldMarks={activeMarks}
           onToggleFieldMark={handleToggleFieldMark}
-          onClose={() => setIsStnkOpen(false)}
-          riderSpeech={bubble ? { name: active.riderName, text: bubble.text } : null}
+          onClose={handleCloseStnk}
+          riderSpeech={bubble ? { name: active.riderName, text: bubble.text.slice(0, bubble.shown) } : null}
           onAskRider={handleAskRider}
           todayLabel={GAME_TODAY}
         />
+      )}
+
+      {bookOpen && playing && !feedback && (
+        <FactoryBookModal page={bookPage} onPageChange={setBookPage} onClose={toggleBook} />
       )}
 
       {feedback && (

@@ -23,6 +23,7 @@ export const STNK_FIELDS = [
   { key: 'tahunPembuatan', label: 'Tahun Pembuatan', code: 'TAHUN' },
   { key: 'nomorRangka', label: 'Nomor Rangka', code: 'NO. RANGKA' },
   { key: 'nomorMesin', label: 'Nomor Mesin', code: 'NO. MESIN' },
+  { key: 'kapasitasMesin', label: 'Kapasitas Mesin', code: 'ISI SILINDER' },
   { key: 'masaBerlaku', label: 'Masa Berlaku STNK', code: 'BERLAKU S/D' },
   { key: 'statusPajak', label: 'Status Pajak', code: 'PAJAK PKB' },
 ]
@@ -30,6 +31,7 @@ export const STNK_FIELDS = [
 export const STNK_VARIATIONS = [
   {
     id: 'stnk-matic-valid',
+    engineCc: 125, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
     verdict: { action: 'loloskan', flawFields: [], reason: 'Semua data STNK sesuai dan masih berlaku. Nomor registrasi sama dengan pelat, jenis sesuai fisik, pajak aktif.' },
     lines: {
@@ -50,12 +52,14 @@ export const STNK_VARIATIONS = [
       tahunPembuatan: '2023',
       nomorRangka: 'MH1KF7120PK208411',
       nomorMesin: 'KF71E-2208390',
+      kapasitasMesin: '125 CC',
       masaBerlaku: '18-09-2028',
       statusPajak: 'LUNAS / AKTIF S/D 18-09-2027',
     },
   },
   {
     id: 'stnk-bebek-pajak-mati',
+    engineCc: 125, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'P',
     verdict: { action: 'tilang', flawFields: ['statusPajak'], reason: 'Pajak kendaraan mati sejak 10-04-2024, sudah lewat dari tanggal hari ini. Ini pelanggaran administratif, bukan pemalsuan.' },
     lines: {
@@ -76,14 +80,16 @@ export const STNK_VARIATIONS = [
       tahunPembuatan: '2019',
       nomorRangka: 'MH1JB9118KK042917',
       nomorMesin: 'JB91E-1042815',
+      kapasitasMesin: '125 CC',
       masaBerlaku: '10-04-2024',
       statusPajak: 'TERLAMBAT / MATI SEJAK 10-04-2024',
     },
   },
   {
     id: 'stnk-sport-jenis-beda',
+    engineCc: 150, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
-    verdict: { action: 'amankan', flawFields: ['tipe', 'jenis'], reason: 'STNK menyebut Beat Street (matic), tetapi fisiknya motor sport. STNK ini bukan milik motor tersebut, dugaan dokumen palsu atau motor hasil kejahatan.' },
+    verdict: { action: 'amankan', flawFields: ['tipe', 'jenis', 'kapasitasMesin'], reason: 'STNK menyebut Beat Street (matic), tetapi fisiknya motor sport. STNK ini bukan milik motor tersebut, dugaan dokumen palsu atau motor hasil kejahatan.' },
     lines: {
       salam: 'Siang, Pak. Ada apa ya, Pak? Saya lagi mau ke kampus.',
       stnk: 'Ini, Pak. STNK-nya asli kok, Pak. Beneran.',
@@ -102,12 +108,14 @@ export const STNK_VARIATIONS = [
       tahunPembuatan: '2022',
       nomorRangka: 'MH1JFZ112NK551029',
       nomorMesin: 'JFZ1E-1551004',
+      kapasitasMesin: '110 CC',
       masaBerlaku: '22-11-2027',
       statusPajak: 'LUNAS / AKTIF S/D 22-11-2027',
     },
   },
   {
     id: 'stnk-matic-nopol-beda',
+    engineCc: 155, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'P',
     verdict: { action: 'tilang', flawFields: ['nomorRegistrasi'], reason: 'Nomor registrasi di STNK (L 8810 QWE) berbeda dengan pelat di motor (B 5519 KTR). Pelat tidak sesuai dokumen: pelanggaran, ditilang.' },
     lines: {
@@ -128,12 +136,14 @@ export const STNK_VARIATIONS = [
       tahunPembuatan: '2024',
       nomorRangka: 'MH3SG4610RK118204',
       nomorMesin: 'G3J1E-0118192',
+      kapasitasMesin: '155 CC',
       masaBerlaku: '09-07-2029',
       statusPajak: 'LUNAS / AKTIF S/D 09-07-2027',
     },
   },
   {
     id: 'stnk-bebek-valid',
+    engineCc: 115, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
     verdict: { action: 'loloskan', flawFields: [], reason: 'Data lengkap dan cocok dengan fisik. Masa berlaku STNK dan pajak masih aktif.' },
     lines: {
@@ -154,12 +164,14 @@ export const STNK_VARIATIONS = [
       tahunPembuatan: '2022',
       nomorRangka: 'MH3UE1110NK309482',
       nomorMesin: 'E3R8E-0309410',
+      kapasitasMesin: '115 CC',
       masaBerlaku: '12-06-2027',
       statusPajak: 'LUNAS / AKTIF S/D 12-06-2027',
     },
   },
   {
     id: 'stnk-sport-valid',
+    engineCc: 150, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
     verdict: { action: 'loloskan', flawFields: [], reason: 'Tipe, jenis, tahun, nomor rangka, dan masa berlaku semuanya wajar dan cocok dengan motor sport di depan Anda.' },
     lines: {
@@ -180,12 +192,14 @@ export const STNK_VARIATIONS = [
       tahunPembuatan: '2023',
       nomorRangka: 'MH1KC4210PK118203',
       nomorMesin: 'KC42E-1118190',
+      kapasitasMesin: '150 CC',
       masaBerlaku: '14-03-2028',
       statusPajak: 'LUNAS / AKTIF S/D 14-03-2027',
     },
   },
   {
     id: 'stnk-naked-valid',
+    engineCc: 150, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
     verdict: { action: 'loloskan', flawFields: [], reason: 'Dokumen lengkap, nomor registrasi sama dengan pelat, jenis sesuai fisik naked, pajak dan STNK masih aktif.' },
     lines: {
@@ -206,12 +220,14 @@ export const STNK_VARIATIONS = [
       tahunPembuatan: '2022',
       nomorRangka: 'MH1KC2110NK204815',
       nomorMesin: 'KC21E-1204799',
+      kapasitasMesin: '150 CC',
       masaBerlaku: '20-08-2027',
       statusPajak: 'LUNAS / AKTIF S/D 20-08-2027',
     },
   },
   {
     id: 'stnk-naked-rangka-janggal',
+    engineCc: 155, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
     verdict: { action: 'amankan', flawFields: ['nomorRangka'], reason: 'Nomor rangka tidak lengkap dan tertulis TIDAK LENGKAP (MH3-XXXX-0000). Nomor rangka dikikir atau dipalsukan, dugaan motor curian.' },
     lines: {
@@ -232,12 +248,14 @@ export const STNK_VARIATIONS = [
       tahunPembuatan: '2024',
       nomorRangka: 'MH3-XXXX-0000 (TIDAK LENGKAP)',
       nomorMesin: 'G3N4E-0098123',
+      kapasitasMesin: '155 CC',
       masaBerlaku: '05-01-2029',
       statusPajak: 'LUNAS / AKTIF S/D 05-01-2027',
     },
   },
   {
     id: 'stnk-sport-stnk-habis',
+    engineCc: 155, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
     verdict: { action: 'tilang', flawFields: ['masaBerlaku'], reason: 'Masa berlaku STNK berakhir 03-03-2026, sudah lewat dari hari ini. STNK harus diperpanjang lima tahunan, jadi ditilang.' },
     lines: {
@@ -258,12 +276,14 @@ export const STNK_VARIATIONS = [
       tahunPembuatan: '2018',
       nomorRangka: 'MH3RG3110JK050992',
       nomorMesin: 'G3C2E-0050981',
+      kapasitasMesin: '155 CC',
       masaBerlaku: '03-03-2026',
       statusPajak: 'LUNAS / AKTIF S/D 03-03-2027',
     },
   },
   {
     id: 'stnk-matic-tahun-mustahil',
+    engineCc: 110, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'P',
     verdict: { action: 'amankan', flawFields: ['tahunPembuatan'], reason: 'Tahun pembuatan 2031 berada di masa depan, padahal STNK terdaftar 2024. Tahun mustahil: dokumen dipalsukan atau diubah.' },
     lines: {
@@ -284,6 +304,7 @@ export const STNK_VARIATIONS = [
       tahunPembuatan: '2031',
       nomorRangka: 'MH1JM0210RK300415',
       nomorMesin: 'JM02E-1300402',
+      kapasitasMesin: '110 CC',
       masaBerlaku: '11-05-2029',
       statusPajak: 'LUNAS / AKTIF S/D 11-05-2027',
     },

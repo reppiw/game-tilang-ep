@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { createMotorcycleModel, VEHICLE_CATEGORIES } from './createMotorcycleModel'
 import { createRider } from './createRider'
 import { pickStnkVariation, ownerDisplayName } from '../../game/stnkData'
+import { applyMod, planShiftMods } from '../../game/modifications'
 
 const WHEEL_RADIUS_BY_CATEGORY = {
   matic: 0.25,
@@ -108,6 +109,7 @@ export class VehicleQueueManager {
     this.nextId = 1
     this.categoryCursor = 0
     this.categorySpawnCounts = {}
+    this.shiftMods = {}
     this.lastEmitKey = ''
   }
 
@@ -153,11 +155,12 @@ export class VehicleQueueManager {
    */
   enqueueVehicle(category = null, startXOffset = 0) {
     const catId = category ?? VEHICLE_CATEGORIES[this.categoryCursor % VEHICLE_CATEGORIES.length].id
+    const spawnIndex = this.categoryCursor
     this.categoryCursor += 1
 
     const catIndex = this.categorySpawnCounts[catId] ?? 0
     this.categorySpawnCounts[catId] = catIndex + 1
-    const stnk = pickStnkVariation(catId, catIndex)
+    const stnk = applyMod(pickStnkVariation(catId, catIndex), this.shiftMods[spawnIndex])
 
     const model = createMotorcycleModel(catId, this.vehicleTextures)
     const customPlateTexture = createVehiclePlateTexture(stnk.plateOnVehicle)
@@ -216,7 +219,7 @@ export class VehicleQueueManager {
       vehicle.phase = 'to_bay'
       vehicle.queueSlot = -1
       vehicle.waypoints = this.buildBayEntryWaypoints(vehicle.model.group.position)
-      this.onEvent?.({ type: 'approach', vehicleId: vehicle.id })
+      this.onEvent?.({ type: 'approach', vehicleId: vehicle.id, cc: vehicle.stnk.engineCc })
     } else {
       const queuedCount = this.vehicles.filter(
         (v) => v.id !== vehicle.id && (v.status === 'waiting' || v.phase === 'to_queue'),
@@ -235,6 +238,7 @@ export class VehicleQueueManager {
     this.clearAll()
     this.categoryCursor = 0
     this.categorySpawnCounts = {}
+    this.shiftMods = planShiftMods()
     this.enqueueVehicle('matic', -9.0) // First vehicle already partway down approach road
     this.enqueueVehicle('bebek', -3.5)
     this.enqueueVehicle('sport', 1.0)
@@ -341,7 +345,7 @@ export class VehicleQueueManager {
     nextInQueue.phase = 'to_bay'
     nextInQueue.queueSlot = -1
     nextInQueue.waypoints = this.buildBayEntryWaypoints(nextInQueue.model.group.position)
-    this.onEvent?.({ type: 'approach', vehicleId: nextInQueue.id })
+    this.onEvent?.({ type: 'approach', vehicleId: nextInQueue.id, cc: nextInQueue.stnk.engineCc })
     this.repositionWaitingQueue()
     this.emitState(true)
   }
@@ -430,7 +434,7 @@ export class VehicleQueueManager {
             v.inspectSide = 0
             v.targetYaw = INSPECT_SIDES[0].angle
             v.rider.startDismount(RIDER_STAND_POS, OFFICER_LOOK_AT)
-            this.onEvent?.({ type: 'arrived', vehicleId: v.id })
+            this.onEvent?.({ type: 'arrived', vehicleId: v.id, cc: v.stnk.engineCc })
             stateDirty = true
           } else if (v.phase === 'to_queue') {
             v.status = 'waiting'
@@ -456,7 +460,7 @@ export class VehicleQueueManager {
         v.phase = 'exiting'
         v.waypoints = this.buildExitWaypoints()
         v.speed = 1.4
-        this.onEvent?.({ type: 'departing', vehicleId: v.id })
+        this.onEvent?.({ type: 'departing', vehicleId: v.id, cc: v.stnk.engineCc })
         stateDirty = true
       }
     }
