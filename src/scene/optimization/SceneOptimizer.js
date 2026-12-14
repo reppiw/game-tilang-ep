@@ -1,9 +1,4 @@
 import * as THREE from 'three'
-
-/**
- * Manages camera frustum culling, distance-based LOD updates, and rendering
- * telemetry without ever removing off-screen assets from the scene graph.
- */
 export class SceneOptimizer {
   constructor() {
     this.frustum = new THREE.Frustum()
@@ -22,11 +17,6 @@ export class SceneOptimizer {
       totalInstances: 0,
     }
   }
-
-  /**
-   * Registers a group or mesh for explicit camera frustum visibility culling.
-   * Objects outside the frustum get visible=false (never deleted).
-   */
   registerCullable(object, { padding = 0.6, alwaysVisible = false } = {}) {
     object.updateWorldMatrix(true, true)
     const box = new THREE.Box3().setFromObject(object)
@@ -40,29 +30,17 @@ export class SceneOptimizer {
       alwaysVisible,
     })
   }
-
-  /**
-   * Registers a THREE.LOD node (also automatically registered for frustum culling).
-   */
   registerLOD(lod, options = {}) {
     lod.autoUpdate = false
     this.lods.push(lod)
     this.registerCullable(lod, options)
   }
-
-  /**
-   * Records an InstancedMesh for telemetry tracking and enables per-mesh frustum culling.
-   */
   registerInstancedMesh(instancedMesh, count) {
     instancedMesh.frustumCulled = true
     instancedMesh.computeBoundingSphere()
     this.instancedCounts.meshes += 1
     this.instancedCounts.instances += count
   }
-
-  /**
-   * Updates frustum culling and distance-based LOD selection for the current camera.
-   */
   update(camera) {
     camera.updateMatrixWorld()
     this.projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)

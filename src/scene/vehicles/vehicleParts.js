@@ -1,9 +1,4 @@
 import * as THREE from 'three'
-
-/**
- * Recursively tags a component group and all child meshes with selectable metadata
- * so future inspection stages can raycast and highlight individual motorcycle parts.
- */
 export function tagSelectablePart(partGroup, partId, partLabel) {
   partGroup.name = partId
   partGroup.userData = {
@@ -27,15 +22,11 @@ export function tagSelectablePart(partGroup, partId, partLabel) {
   return partGroup
 }
 
-/**
- * Creates a reusable 3D motorcycle wheel assembly (tire, rim, spokes, hub, disc brake, caliper).
- * Wheel axle is aligned along the Z axis so the bike faces +X.
- */
 export function createWheelAssembly({
   outerRadius = 0.29,
   tireTube = 0.055,
   spokeCount = 5,
-  spokeStyle = 'alloy', // 'alloy' | 'wire' | 'y-spoke'
+  spokeStyle = 'alloy',
   hasDisc = true,
   discRadius = 0.14,
   tireMat,
@@ -46,11 +37,9 @@ export function createWheelAssembly({
   const wheel = new THREE.Group()
   const rimRadius = outerRadius - tireTube * 1.55
 
-  // Tire torus (in XY plane, axle along Z)
   const tire = new THREE.Mesh(new THREE.TorusGeometry(outerRadius - tireTube, tireTube, 14, 28), tireMat)
   wheel.add(tire)
 
-  // Rim outer barrel
   const rimBarrel = new THREE.Mesh(
     new THREE.CylinderGeometry(rimRadius, rimRadius, tireTube * 1.3, 24, 1, true),
     rimMat,
@@ -58,19 +47,16 @@ export function createWheelAssembly({
   rimBarrel.rotation.x = Math.PI / 2
   wheel.add(rimBarrel)
 
-  // Inner rim band
   const rimInner = new THREE.Mesh(
     new THREE.TorusGeometry(rimRadius - 0.012, 0.014, 8, 24),
     rimMat,
   )
   wheel.add(rimInner)
 
-  // Center hub
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, tireTube * 1.75, 16), metalMat)
   hub.rotation.x = Math.PI / 2
   wheel.add(hub)
 
-  // Spokes
   const spokeLen = Math.max(rimRadius - 0.045, 0.06)
   for (let i = 0; i < spokeCount; i += 1) {
     const angle = (i / spokeCount) * Math.PI * 2
@@ -98,7 +84,6 @@ export function createWheelAssembly({
     }
   }
 
-  // Brake disc & caliper on right (+Z) side
   if (hasDisc) {
     const disc = new THREE.Mesh(
       new THREE.CylinderGeometry(discRadius, discRadius, 0.01, 20),
@@ -119,14 +104,11 @@ export function createWheelAssembly({
   return wheel
 }
 
-/**
- * Creates a rearview mirror assembly (stalk + housing + reflective glass face).
- */
 export function createMirrorAssembly({
-  side = 1, // -1 left, +1 right
+  side = 1,
   stemHeight = 0.16,
   spreadZ = 0.08,
-  headShape = 'angular', // 'angular' | 'round'
+  headShape = 'angular',
   metalMat,
   housingMat,
 }) {
@@ -169,10 +151,6 @@ export function createMirrorAssembly({
   mirror.add(head)
   return mirror
 }
-
-/**
- * Creates a 3D license plate on a dark metal mounting bracket.
- */
 export function createLicensePlate(plateMap, width = 0.24, height = 0.12) {
   const plateGroup = new THREE.Group()
   const bracket = new THREE.Mesh(
@@ -196,10 +174,6 @@ export function createLicensePlate(plateMap, width = 0.24, height = 0.12) {
 
   return plateGroup
 }
-
-/**
- * Creates shared motorcycle materials using the procedural vehicle textures.
- */
 export function createSharedVehicleMaterials(textures) {
   return {
     tireMat: new THREE.MeshStandardMaterial({

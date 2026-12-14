@@ -1,8 +1,4 @@
 import * as THREE from 'three'
-
-/**
- * Helper to create a flat road marking mesh with shadow receiving enabled.
- */
 function createMarking(width, depth, color, x, z, y = 0.024, rotationY = 0) {
   const mat = new THREE.MeshStandardMaterial({
     color,
@@ -16,10 +12,6 @@ function createMarking(width, depth, color, x, z, y = 0.024, rotationY = 0) {
   mesh.receiveShadow = true
   return mesh
 }
-
-/**
- * Creates a single InstancedMesh for repeated rectangular road markings.
- */
 function createInstancedMarkings(transforms, color, optimizer) {
   const geom = new THREE.PlaneGeometry(1, 1)
   const mat = new THREE.MeshStandardMaterial({
@@ -43,10 +35,6 @@ function createInstancedMarkings(transforms, color, optimizer) {
   optimizer?.registerInstancedMesh(inst, transforms.length)
   return inst
 }
-
-/**
- * Helper to create an asphalt directional arrow pointing toward +X.
- */
 function createDirectionalArrow(x, z, color = '#f4f4f0') {
   const shape = new THREE.Shape()
   shape.moveTo(-0.9, -0.14)
@@ -71,15 +59,10 @@ function createDirectionalArrow(x, z, color = '#f4f4f0') {
   return mesh
 }
 
-/**
- * Builds the ground, road, sidewalks, road markings, and open motorcycle inspection bay
- * centered at X = +0.5, Z = -2.0 directly outside the Pos Petugas front window.
- */
 export function buildRoadAndInspectionArea(textures, optimizer) {
   const group = new THREE.Group()
   group.name = 'RoadAndInspectionArea'
 
-  // 1. Grass / ground plane
   const grassMat = new THREE.MeshStandardMaterial({
     map: textures.grassMap,
     roughness: 0.94,
@@ -91,7 +74,6 @@ export function buildRoadAndInspectionArea(textures, optimizer) {
   ground.receiveShadow = true
   group.add(ground)
 
-  // 2. Main asphalt road running along X in front of the inspection bay (Z: -0.2 to +7.0)
   const asphaltMat = new THREE.MeshStandardMaterial({
     map: textures.asphaltMap,
     bumpMap: textures.asphaltBump,
@@ -104,7 +86,6 @@ export function buildRoadAndInspectionArea(textures, optimizer) {
   road.receiveShadow = true
   group.add(road)
 
-  // 3. Spacious paved inspection yard & bay directly outside booth front window (X = +0.5, Z = -2.0)
   const bayCenterX = 0.5
   const bayCenterZ = -2.0
 
@@ -128,7 +109,6 @@ export function buildRoadAndInspectionArea(textures, optimizer) {
   inspectionBay.receiveShadow = true
   group.add(inspectionBay)
 
-  // Drainage grate & speed bumps flanking the bay
   const grateMat = new THREE.MeshStandardMaterial({
     color: '#2c3137',
     roughness: 0.45,
@@ -157,7 +137,6 @@ export function buildRoadAndInspectionArea(textures, optimizer) {
   exitBump.receiveShadow = true
   group.add(exitBump)
 
-  // Subtle wheel stop bar near exit side of bay
   const wheelStopMat = new THREE.MeshStandardMaterial({
     color: '#e5a910',
     roughness: 0.55,
@@ -169,7 +148,6 @@ export function buildRoadAndInspectionArea(textures, optimizer) {
   wheelStop.receiveShadow = true
   group.add(wheelStop)
 
-  // 4. Sidewalks (north booth plaza & south far sidewalk across the road)
   const sidewalkMat = new THREE.MeshStandardMaterial({
     map: textures.sidewalkMap,
     roughness: 0.85,
@@ -181,13 +159,11 @@ export function buildRoadAndInspectionArea(textures, optimizer) {
     metalness: 0.04,
   })
 
-  // North plaza under Pos Petugas (Z: -10.8 to -4.35)
   const northPlaza = new THREE.Mesh(new THREE.BoxGeometry(74, 0.22, 6.45), sidewalkMat)
   northPlaza.position.set(0, 0.11, -7.58)
   northPlaza.receiveShadow = true
   group.add(northPlaza)
 
-  // North road curb pieces flanking the 14.5m bay cutout (X: [-6.75, +7.75])
   const northCurbLeft = new THREE.Mesh(new THREE.BoxGeometry(30.25, 0.24, 0.26), curbMat)
   northCurbLeft.position.set(-21.88, 0.12, -0.35)
   northCurbLeft.receiveShadow = true
@@ -208,7 +184,6 @@ export function buildRoadAndInspectionArea(textures, optimizer) {
   northApronSideRight.receiveShadow = true
   group.add(northApronSideRight)
 
-  // Curb & hazard edge behind inspection bay
   const bayBackCurb = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.24, 0.26), curbMat)
   bayBackCurb.position.set(bayCenterX, 0.12, -4.3)
   bayBackCurb.receiveShadow = true
@@ -225,7 +200,6 @@ export function buildRoadAndInspectionArea(textures, optimizer) {
   hazardCurb.receiveShadow = true
   group.add(hazardCurb)
 
-  // South sidewalk across the road (clearly visible in distance through booth window)
   const southSidewalk = new THREE.Mesh(new THREE.BoxGeometry(74, 0.22, 3.4), sidewalkMat)
   southSidewalk.position.set(0, 0.11, 8.7)
   southSidewalk.receiveShadow = true
@@ -236,12 +210,10 @@ export function buildRoadAndInspectionArea(textures, optimizer) {
   southCurb.receiveShadow = true
   group.add(southCurb)
 
-  // 5. Road Markings (Marka Jalan) — instanced for repeated stripes
   group.add(createMarking(74, 0.14, '#eef1f4', 0, 6.75, 0.032))
   group.add(createMarking(30.0, 0.14, '#eef1f4', -22.0, -0.05, 0.032))
   group.add(createMarking(29.0, 0.14, '#eef1f4', 22.5, -0.05, 0.032))
 
-  // Yellow instanced markings (centerline dashes + bay edge chevrons + entry stop line)
   const yellowStripes = []
   for (let x = -34; x <= 34; x += 3.2) {
     yellowStripes.push({ x, z: 3.4, w: 1.75, d: 0.15, y: 0.032 })
@@ -252,7 +224,6 @@ export function buildRoadAndInspectionArea(textures, optimizer) {
   yellowStripes.push({ x: bayCenterX - 5.9, z: bayCenterZ, w: 0.28, d: 3.0, y: 0.035 })
   group.add(createInstancedMarkings(yellowStripes, '#f2b705', optimizer))
 
-  // White instanced markings (zebra crossings + approach stop line)
   const whiteStripes = []
   for (const zx of [-12.0, 12.5]) {
     for (let z = 0.4; z <= 6.2; z += 0.75) {
@@ -262,7 +233,6 @@ export function buildRoadAndInspectionArea(textures, optimizer) {
   whiteStripes.push({ x: -14.0, z: 1.65, w: 0.28, d: 3.1, y: 0.033 })
   group.add(createInstancedMarkings(whiteStripes, '#f4f4f0', optimizer))
 
-  // Directional arrows
   group.add(createDirectionalArrow(-17.0, 1.65))
   group.add(createDirectionalArrow(-9.0, 1.65))
   group.add(createDirectionalArrow(bayCenterX - 7.5, -0.35, '#f2b705'))

@@ -1,8 +1,4 @@
 import * as THREE from 'three'
-
-/**
- * Creates a procedural CanvasTexture and registers it for later disposal.
- */
 function createCanvasTexture(registry, width, height, drawFn, options = {}) {
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -27,10 +23,6 @@ function createCanvasTexture(registry, width, height, drawFn, options = {}) {
   registry.push(texture)
   return texture
 }
-
-/**
- * Deterministic pseudo-random helper for repeatable procedural textures.
- */
 function seededRandom(seed) {
   let s = seed % 2147483647
   if (s <= 0) s += 2147483646
@@ -40,14 +32,9 @@ function seededRandom(seed) {
   }
 }
 
-/**
- * Builds all procedural textures needed by the 2.5D inspection environment.
- * Returns both the texture dictionary and a dispose() method.
- */
 export function createEnvironmentTextures() {
   const registry = []
 
-  // 1. Asphalt diffuse + bump
   const asphaltMap = createCanvasTexture(
     registry,
     512,
@@ -65,7 +52,6 @@ export function createEnvironmentTextures() {
         ctx.fillRect(x, y, rand() > 0.85 ? 2 : 1, rand() > 0.85 ? 2 : 1)
       }
 
-      // Subtle tire wear streaks along X
       ctx.fillStyle = 'rgba(20, 22, 26, 0.12)'
       ctx.fillRect(0, 90, w, 55)
       ctx.fillRect(0, 355, w, 55)
@@ -90,7 +76,6 @@ export function createEnvironmentTextures() {
     { repeat: [12, 2], isData: true },
   )
 
-  // 2. Concrete sidewalk paving tiles
   const sidewalkMap = createCanvasTexture(
     registry,
     512,
@@ -118,13 +103,11 @@ export function createEnvironmentTextures() {
     { repeat: [16, 4] },
   )
 
-  // 3. Inspection bay concrete pad with painted safety border & markings
   const inspectionBayMap = createCanvasTexture(registry, 1024, 512, (ctx, w, h) => {
     const rand = seededRandom(404)
     ctx.fillStyle = '#5f666d'
     ctx.fillRect(0, 0, w, h)
 
-    // Subtle concrete grid slabs
     ctx.strokeStyle = 'rgba(42, 46, 52, 0.45)'
     ctx.lineWidth = 3
     for (let x = 0; x <= w; x += 128) {
@@ -145,13 +128,10 @@ export function createEnvironmentTextures() {
       ctx.fillStyle = `rgba(${v}, ${v + 2}, ${v + 4}, 0.25)`
       ctx.fillRect(rand() * w, rand() * h, 2, 2)
     }
-
-    // Yellow hazard border frame
     ctx.strokeStyle = '#f2b705'
     ctx.lineWidth = 14
     ctx.strokeRect(18, 18, w - 36, h - 36)
 
-    // Inner dashed motorcycle bay rectangle
     ctx.save()
     ctx.strokeStyle = '#f5f5f5'
     ctx.lineWidth = 6
@@ -159,11 +139,9 @@ export function createEnvironmentTextures() {
     ctx.strokeRect(170, 120, 680, 270)
     ctx.restore()
 
-    // Stop line on exit side (right)
     ctx.fillStyle = '#f5f5f5'
     ctx.fillRect(830, 80, 22, h - 160)
 
-    // Directional entry chevron arrow (left)
     ctx.fillStyle = 'rgba(242, 183, 5, 0.9)'
     ctx.beginPath()
     ctx.moveTo(75, h / 2 - 42)
@@ -175,7 +153,6 @@ export function createEnvironmentTextures() {
     ctx.closePath()
     ctx.fill()
 
-    // Stenciled bay text
     ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'
     ctx.font = 'bold 42px sans-serif'
     ctx.textAlign = 'center'
@@ -186,13 +163,11 @@ export function createEnvironmentTextures() {
     ctx.font = 'bold 54px sans-serif'
     ctx.fillText('BERHENTI DI SINI', w / 2 - 10, h / 2)
 
-    // Painted wheel guide lines
     ctx.fillStyle = 'rgba(255, 255, 255, 0.65)'
     ctx.fillRect(280, h / 2 + 72, 440, 8)
     ctx.fillRect(280, h / 2 - 80, 440, 8)
   })
 
-  // 4. Grass ground texture
   const grassMap = createCanvasTexture(
     registry,
     512,
@@ -212,7 +187,6 @@ export function createEnvironmentTextures() {
     { repeat: [18, 14] },
   )
 
-  // 5. Plaster / stucco booth wall texture
   const wallPlasterMap = createCanvasTexture(
     registry,
     256,
@@ -230,7 +204,6 @@ export function createEnvironmentTextures() {
     { repeat: [2, 2] },
   )
 
-  // 6. Brick wall texture (for perimeter wall & surrounding building accent)
   const brickMap = createCanvasTexture(
     registry,
     256,
@@ -257,7 +230,6 @@ export function createEnvironmentTextures() {
     { repeat: [6, 2] },
   )
 
-  // 7. Wood grain for inspection desk
   const woodMap = createCanvasTexture(registry, 512, 256, (ctx, w, h) => {
     const rand = seededRandom(808)
     ctx.fillStyle = '#8b5a34'
@@ -273,7 +245,6 @@ export function createEnvironmentTextures() {
     }
   })
 
-  // 8. Corrugated roof sheet texture
   const roofMap = createCanvasTexture(
     registry,
     256,
@@ -291,7 +262,6 @@ export function createEnvironmentTextures() {
     { repeat: [4, 2] },
   )
 
-  // 9. Hazard stripes (yellow & black) for bollards / curb bumpers
   const hazardStripeMap = createCanvasTexture(
     registry,
     256,
@@ -313,7 +283,6 @@ export function createEnvironmentTextures() {
     { repeat: [2, 1] },
   )
 
-  // 10. Barrier red-white stripes
   const barrierStripeMap = createCanvasTexture(registry, 256, 128, (ctx, w, h) => {
     ctx.fillStyle = '#f4f4f4'
     ctx.fillRect(0, 0, w, h)
@@ -323,7 +292,6 @@ export function createEnvironmentTextures() {
     }
   })
 
-  // 11. Pos Petugas main signboard
   const boothSignMap = createCanvasTexture(registry, 1024, 192, (ctx, w, h) => {
     ctx.fillStyle = '#18365c'
     ctx.fillRect(0, 0, w, h)
@@ -342,7 +310,6 @@ export function createEnvironmentTextures() {
     ctx.fillText('PENERTIBAN & KESELAMATAN BERKENDARA', w / 2, 138)
   })
 
-  // 12. Canopy signboard
   const canopySignMap = createCanvasTexture(registry, 1024, 160, (ctx, w, h) => {
     ctx.fillStyle = '#1f2a38'
     ctx.fillRect(0, 0, w, h)
@@ -357,19 +324,16 @@ export function createEnvironmentTextures() {
     ctx.fillText('JALUR PEMERIKSAAN RODA DUA', w / 2, h / 2)
   })
 
-  // 13. Computer monitor standby screen (no STNK/database, purely visual monitor)
   const monitorScreenMap = createCanvasTexture(registry, 512, 320, (ctx, w, h) => {
     ctx.fillStyle = '#0e1b29'
     ctx.fillRect(0, 0, w, h)
 
-    // Top bar
     ctx.fillStyle = '#1b3a57'
     ctx.fillRect(0, 0, w, 42)
     ctx.fillStyle = '#6ad1ff'
     ctx.font = 'bold 20px monospace'
     ctx.fillText('POS MONITOR // STANDBY', 18, 27)
 
-    // Status cards
     ctx.strokeStyle = '#2d5c85'
     ctx.lineWidth = 2
     ctx.strokeRect(20, 62, 220, 110)
@@ -397,7 +361,6 @@ export function createEnvironmentTextures() {
     ctx.fillText('JALUR  : TERBUKA', 278, 130)
     ctx.fillText('STATUS : SIAGA', 278, 155)
 
-    // Subtle radar / waveform decoration
     ctx.strokeStyle = '#38bdf8'
     ctx.lineWidth = 2
     ctx.beginPath()
@@ -409,7 +372,6 @@ export function createEnvironmentTextures() {
     ctx.stroke()
   })
 
-  // 14. Traffic signs
   const signWarningMap = createCanvasTexture(registry, 256, 256, (ctx, w, h) => {
     ctx.fillStyle = '#f5b800'
     ctx.fillRect(0, 0, w, h)
@@ -417,7 +379,6 @@ export function createEnvironmentTextures() {
     ctx.lineWidth = 14
     ctx.strokeRect(14, 14, w - 28, h - 28)
 
-    // Exclamation / checkpoint symbol rotated back inside diamond
     ctx.save()
     ctx.translate(w / 2, h / 2)
     ctx.rotate(-Math.PI / 4)
@@ -473,7 +434,6 @@ export function createEnvironmentTextures() {
     ctx.fillText('STOP', w / 2, h / 2)
   })
 
-  // 15. Surrounding Ruko / shop signage
   const rukoSignMap = createCanvasTexture(registry, 512, 128, (ctx, w, h) => {
     ctx.fillStyle = '#24523a'
     ctx.fillRect(0, 0, w, h)

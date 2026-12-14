@@ -1,8 +1,4 @@
 import * as THREE from 'three'
-
-/**
- * Creates a distance-based LOD 3D tree (3 detail levels: High < 18m, Med < 32m, Low >= 32m).
- */
 function createTreeLOD(x, z, scale = 1, variant = 0) {
   const lod = new THREE.LOD()
   lod.position.set(x, 0, z)
@@ -22,7 +18,6 @@ function createTreeLOD(x, z, scale = 1, variant = 0) {
     roughness: 0.82,
   })
 
-  // Level 0: High detail (nearby)
   const high = new THREE.Group()
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 2.2, 8), trunkMat)
   trunk.position.set(0, 1.1, 0)
@@ -52,7 +47,6 @@ function createTreeLOD(x, z, scale = 1, variant = 0) {
   }
   lod.addLevel(high, 0)
 
-  // Level 1: Medium detail (mid-distance, reduced faces, no shadows)
   const med = new THREE.Group()
   const medTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.2, 6), trunkMat)
   medTrunk.position.set(0, 1.1, 0)
@@ -68,7 +62,6 @@ function createTreeLOD(x, z, scale = 1, variant = 0) {
   med.add(medCrown2)
   lod.addLevel(med, 18)
 
-  // Level 2: Low detail (far background)
   const low = new THREE.Group()
   const lowTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 2.2, 5), trunkMat)
   lowTrunk.position.set(0, 1.1, 0)
@@ -81,10 +74,6 @@ function createTreeLOD(x, z, scale = 1, variant = 0) {
 
   return lod
 }
-
-/**
- * Creates a distance-based LOD Ruko building for the surrounding neighborhood.
- */
 function createRukoBuildingLOD(textures, x, z, rotationY = 0) {
   const lod = new THREE.LOD()
   lod.position.set(x, 0, z)
@@ -180,10 +169,6 @@ function createRukoBuildingLOD(textures, x, z, rotationY = 0) {
 
   return lod
 }
-
-/**
- * Creates a distance-based LOD office building for the surrounding neighborhood.
- */
 function createOfficeBuildingLOD(textures, x, z, rotationY = 0) {
   const lod = new THREE.LOD()
   lod.position.set(x, 0, z)
@@ -262,10 +247,6 @@ function createOfficeBuildingLOD(textures, x, z, rotationY = 0) {
 
   return lod
 }
-
-/**
- * Creates a small open-sided shelter / kiosk next to the checkpoint plaza.
- */
 function createSideKiosk(textures, x, z) {
   const kiosk = new THREE.Group()
   kiosk.position.set(x, 0.22, z)
@@ -307,16 +288,10 @@ function createSideKiosk(textures, x, z) {
 
   return kiosk
 }
-
-/**
- * Builds supporting environment on both sides of the road with LOD, instancing,
- * and frustum culling so off-screen areas behind the booth stay culled cleanly.
- */
 export function buildSurroundings(textures, optimizer) {
   const group = new THREE.Group()
   group.name = 'Surroundings'
 
-  // 1. Perimeter brick-and-concrete wall behind the north checkpoint plaza
   const fenceGroup = new THREE.Group()
   const brickMat = new THREE.MeshStandardMaterial({
     map: textures.brickMap,
@@ -359,7 +334,6 @@ export function buildSurroundings(textures, optimizer) {
   group.add(fenceGroup)
   optimizer?.registerCullable(fenceGroup, { padding: 1.0 })
 
-  // 2. Surrounding Buildings (both -Z side and +Z side across the street!)
   const rukoBack = createRukoBuildingLOD(textures, -14.2, -14.8, 0)
   group.add(rukoBack)
   optimizer?.registerLOD(rukoBack, { padding: 2.0 })
@@ -372,7 +346,6 @@ export function buildSurroundings(textures, optimizer) {
   group.add(kiosk)
   optimizer?.registerCullable(kiosk, { padding: 1.0 })
 
-  // Buildings across the road (+Z > 14, clearly seen beyond trees from inside booth)
   const rukoFront = createRukoBuildingLOD(textures, -11.5, 18.2, Math.PI)
   group.add(rukoFront)
   optimizer?.registerLOD(rukoFront, { padding: 2.0 })
@@ -381,7 +354,6 @@ export function buildSurroundings(textures, optimizer) {
   group.add(officeFront)
   optimizer?.registerLOD(officeFront, { padding: 2.0 })
 
-  // Distant low-detail skyline buildings
   const skylineSpecs = [
     [-4.5, 2.1, -21.5, 8.5, 4.2, 4.5, '#c4ccd4'],
     [4.8, 2.4, -22.0, 8.0, 4.8, 4.5, '#d4cbbd'],
@@ -400,7 +372,6 @@ export function buildSurroundings(textures, optimizer) {
     optimizer?.registerCullable(bldg, { padding: 1.5 })
   }
 
-  // 3. Distance-based LOD Trees (north belt + lush south parkline seen through booth window)
   const treeSpecs = [
     [-19.5, -12.6, 1.15, 0],
     [-9.0, -12.8, 1.2, 1],
@@ -409,7 +380,6 @@ export function buildSurroundings(textures, optimizer) {
     [19.8, -12.6, 1.15, 2],
     [-16.2, -8.8, 0.95, 1],
     [14.8, -8.8, 0.98, 2],
-    // Trees visible outside the booth window beyond the road (+Z)
     [-14.5, 12.6, 1.15, 1],
     [-9.4, 12.2, 1.28, 0],
     [-4.8, 12.5, 1.12, 2],
@@ -425,13 +395,11 @@ export function buildSurroundings(textures, optimizer) {
     optimizer?.registerLOD(treeLod, { padding: 1.2 })
   }
 
-  // 4. Instanced Low Ornamental Shrubs & Green Hedge along the far sidewalk (Z = +10.8)
   const shrubSpecs = [
     [-12.5, -10.2, 0.9],
     [-6.2, -10.2, 0.85],
     [3.8, -10.2, 0.85],
     [6.8, -10.2, 0.9],
-    // Neat sunlit green hedge visible beyond the road from inside booth
     [-12.0, 10.7, 1.05],
     [-9.6, 10.7, 1.05],
     [-7.2, 10.7, 1.05],

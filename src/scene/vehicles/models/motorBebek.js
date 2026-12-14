@@ -6,11 +6,6 @@ import {
   createWheelAssembly,
   tagSelectablePart,
 } from '../vehicleParts'
-
-/**
- * Builds a 3D Motor Bebek (Underbone / Cub) placeholder model with selectable component groups.
- * Facing +X, ground plane at Y = 0.
- */
 export function createMotorBebek(textures, options = {}) {
   const root = new THREE.Group()
   root.name = 'vehicle_bebek'
@@ -32,8 +27,6 @@ export function createMotorBebek(textures, options = {}) {
   })
 
   const parts = {}
-
-  // 1. Slim 17"-style spoked wheels
   const wheelR = 0.3
   const frontWheel = createWheelAssembly({
     outerRadius: wheelR,
@@ -66,10 +59,8 @@ export function createMotorBebek(textures, options = {}) {
   root.add(rearWheel)
   parts.rear_wheel = rearWheel
 
-  // 2. Underbone Body, Curved Backbone, White Leg-Guard Wings, Swingarm & Mudguards
   const body = new THREE.Group()
 
-  // Steering neck & curved step-through backbone
   const neckTube = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.54, 0.16), paintMat)
   neckTube.position.set(0.42, 0.72, 0)
   neckTube.rotation.z = 0.28
@@ -85,7 +76,6 @@ export function createMotorBebek(textures, options = {}) {
   rearFrame.rotation.z = -0.06
   body.add(rearFrame)
 
-  // Signature white underbone leg-guard wings (sayap bebek)
   for (const wz of [-0.17, 0.17]) {
     const wing = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.46, 0.05), wingMat)
     wing.position.set(0.4, 0.62, wz)
@@ -93,8 +83,6 @@ export function createMotorBebek(textures, options = {}) {
     wing.rotation.y = wz > 0 ? -0.22 : 0.22
     body.add(wing)
   }
-
-  // Front forks & high front fender
   for (const fz of [-0.085, 0.085]) {
     const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.56, 10), shared.chromeMat)
     fork.position.set(0.56, 0.52, fz)
@@ -107,7 +95,6 @@ export function createMotorBebek(textures, options = {}) {
   frontFender.rotation.z = -0.1
   body.add(frontFender)
 
-  // Swingarm & enclosed chain guard on left side
   const swingarmR = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 0.04), shared.darkMetalMat)
   swingarmR.position.set(-0.4, 0.31, 0.1)
   body.add(swingarmR)
@@ -116,13 +103,10 @@ export function createMotorBebek(textures, options = {}) {
   chainGuard.position.set(-0.41, 0.31, -0.1)
   body.add(chainGuard)
 
-  // Rider footpeg bar
   const footpegBar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.48, 8), shared.darkMetalMat)
   footpegBar.rotation.x = Math.PI / 2
   footpegBar.position.set(0.06, 0.25, 0)
   body.add(footpegBar)
-
-  // Chrome rear grab bar & rear fender
   const grabBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.24), shared.chromeMat)
   grabBar.position.set(-0.88, 0.78, 0)
   body.add(grabBar)
@@ -136,7 +120,6 @@ export function createMotorBebek(textures, options = {}) {
   root.add(body)
   parts.body = body
 
-  // 3. Slim flat long seat (Jok Motor Bebek)
   const seat = new THREE.Group()
   const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.1, 0.26), shared.seatMat)
   seatBase.position.set(-0.36, 0.78, 0)
@@ -147,7 +130,6 @@ export function createMotorBebek(textures, options = {}) {
   root.add(seat)
   parts.seat = seat
 
-  // 4. Handlebar with Integrated Headlight Cowl (Batok Lampu Atas)
   const handlebar = new THREE.Group()
   const cowl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.17, 0.3), paintMat)
   cowl.position.set(0.36, 0.99, 0)
@@ -176,7 +158,6 @@ export function createMotorBebek(textures, options = {}) {
   root.add(handlebar)
   parts.handlebar = handlebar
 
-  // 5. Round Chrome/Black Mirrors
   const mirrors = new THREE.Group()
   for (const side of [-1, 1]) {
     const m = createMirrorAssembly({
@@ -194,7 +175,6 @@ export function createMotorBebek(textures, options = {}) {
   root.add(mirrors)
   parts.mirrors = mirrors
 
-  // 6. Headlight mounted on Handlebar Cowl + Side Blinkers
   const headlight = new THREE.Group()
   const hlLens = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.11), shared.headlightMat)
   hlLens.rotation.y = Math.PI / 2
@@ -211,7 +191,6 @@ export function createMotorBebek(textures, options = {}) {
   root.add(headlight)
   parts.headlight = headlight
 
-  // 7. Classic Rear Taillight & Blinkers
   const taillight = new THREE.Group()
   const tlLens = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.18), shared.taillightMat)
   tlLens.position.set(-0.87, 0.67, 0)
@@ -227,19 +206,16 @@ export function createMotorBebek(textures, options = {}) {
   root.add(taillight)
   parts.taillight = taillight
 
-  // 8. Exposed Horizontal Cylinder Engine + Dual Rear Shocks
   const engine = new THREE.Group()
   const crankcase = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.22), shared.alloyMat)
   crankcase.position.set(-0.02, 0.3, 0)
   engine.add(crankcase)
 
-  // Horizontal cylinder block sticking forward
   const cylinder = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.16), shared.chromeMat)
   cylinder.position.set(0.2, 0.32, 0)
   cylinder.rotation.z = 0.15
   engine.add(cylinder)
 
-  // Dual rear shock absorbers (left & right)
   for (const sz of [-0.13, 0.13]) {
     const shock = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.34, 10), shared.chromeMat)
     shock.position.set(-0.56, 0.48, sz)
@@ -251,7 +227,6 @@ export function createMotorBebek(textures, options = {}) {
   root.add(engine)
   parts.engine = engine
 
-  // 9. Long Straight Chrome Exhaust Pipe (Knalpot Bebek)
   const exhaust = new THREE.Group()
   const downPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.28, 8), shared.chromeMat)
   downPipe.position.set(0.18, 0.22, 0.13)
@@ -272,7 +247,6 @@ export function createMotorBebek(textures, options = {}) {
   root.add(exhaust)
   parts.exhaust = exhaust
 
-  // 10. Front & Rear License Plates
   const plateFront = createLicensePlate(textures.plateMap, 0.21, 0.095)
   plateFront.position.set(0.55, 0.72, 0)
   plateFront.rotation.z = 0.25

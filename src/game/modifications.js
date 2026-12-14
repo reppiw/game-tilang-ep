@@ -1,8 +1,3 @@
-/**
- * Kejanggalan CC yang diacak tiap shift:
- * - BORE_UP: mesin fisik dinaikkan jadi 200 cc, STNK tetap sesuai pabrik  -> minimal TILANG
- * - BORE_UP_COUNT motor terkena bore up, FORGED_COUNT motor STNK-nya menulis CC palsu -> AMANKAN
- */
 import { pickStnkVariation } from './stnkData'
 
 const BORE_UP_CC = 200
@@ -18,8 +13,6 @@ const shuffle = (list) => {
   }
   return a
 }
-
-/** Menentukan urutan motor ke berapa (mulai 0) yang kena kejanggalan apa. */
 export function planShiftMods(shiftSize = 8) {
   const spawns = Array.from({ length: shiftSize }, (_, i) => ({
     i,
@@ -34,8 +27,6 @@ export function planShiftMods(shiftSize = 8) {
     .forEach((s) => { plan[s.i] = 'cc-palsu' })
   return plan
 }
-
-/** Mengembalikan salinan STNK yang sudah diberi kejanggalan (data asli tidak diubah). */
 export function applyMod(stnk, mod) {
   if (!mod) return stnk
   const { verdict, lines, data } = stnk

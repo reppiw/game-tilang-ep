@@ -138,13 +138,11 @@ export function FeedbackOverlay({ result, vehicleLabel, plate, isLast, onNext })
           )}
         </div>
 
-        {/* Alasan keputusan */}
         <div className={`mt-3 rounded-lg border ${style.ring} ${style.bg} p-3 text-xs leading-relaxed`}>
           <div className="mb-1 text-[10px] font-bold tracking-wider uppercase opacity-80">Alasan Keputusan</div>
           <p>{result.reason}</p>
         </div>
 
-        {/* Penjelasan edukatif */}
         {result.education && (
           <div className="mt-2.5 rounded-lg border border-sky-500/40 bg-sky-500/10 p-3 text-xs leading-relaxed text-sky-100">
             <div className="mb-1 text-[10px] font-bold tracking-wider text-sky-300 uppercase">Penjelasan Edukatif</div>
@@ -152,7 +150,6 @@ export function FeedbackOverlay({ result, vehicleLabel, plate, isLast, onNext })
           </div>
         )}
 
-        {/* Temuan yang berhasil ditemukan & terlewat */}
         <div className="mt-3 rounded-lg border border-slate-700/70 bg-slate-950/40 p-3 text-xs">
           <div className="mb-1.5 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
             Evaluasi Temuan Pemeriksaan
@@ -230,7 +227,6 @@ export function ResultScreen({ game, progression, onRestart }) {
           </div>
         </div>
 
-        {/* Ringkasan Utama Laporan Harian */}
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {[
             ['Kendaraan Diperiksa', `${summary.totalInspected}`, 'text-white'],
@@ -245,7 +241,6 @@ export function ResultScreen({ game, progression, onRestart }) {
           ))}
         </div>
 
-        {/* 6 Parameter Kinerja Petugas */}
         <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
           <p className="mb-2 text-[11px] font-bold tracking-wider text-amber-400 uppercase">
             Evaluasi Parameter Kinerja Petugas
@@ -278,7 +273,6 @@ export function ResultScreen({ game, progression, onRestart }) {
           </div>
         </div>
 
-        {/* Materi Edukasi yang Perlu Dipelajari Kembali */}
         <div className="mt-4 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3.5 text-left">
           <p className="text-[11px] font-bold tracking-wider text-sky-300 uppercase">
             Materi Edukasi yang Perlu Dipelajari Kembali
@@ -299,7 +293,6 @@ export function ResultScreen({ game, progression, onRestart }) {
           )}
         </div>
 
-        {/* Log Kendaraan Hari Ini */}
         <div className="mt-4 max-h-36 space-y-1 overflow-y-auto text-left text-xs">
           {game.log.map((row) => (
             <div key={row.n} className="flex items-center justify-between gap-2 rounded bg-slate-800/70 px-2.5 py-1.5">

@@ -1,12 +1,4 @@
 import * as THREE from 'three'
-
-/**
- * Low-poly rider (pengendara) with simple two-bone IK for arms and legs.
- * Coordinates are rider-local: +x forward, +y up, z lateral, origin on the ground.
- * While riding, the rider's root follows the motorcycle's transform exactly, so the riding
- * pose is authored in motorcycle-local coordinates.
- */
-
 const DOWN = new THREE.Vector3(0, -1, 0)
 
 const THIGH = 0.43
@@ -22,7 +14,6 @@ const JACKET = ['#c0392b', '#2c6e49', '#1f4e79', '#e0a100', '#3d3d3d', '#6b3fa0'
 const HELMET = ['#f2f2f2', '#1d1d1d', '#d62828', '#2a6f97', '#f4a300', '#4f772d']
 const PANTS = ['#2b3a55', '#1e1e1e', '#4b4b3c', '#35495e']
 
-// Riding pose per motorcycle category (motorcycle-local coordinates)
 const RIDE = {
   matic: { hip: [-0.28, 0.9], lean: 0.3, hand: [0.36, 0.97, 0.24], foot: [0.16, 0.31, 0.15] },
   bebek: { hip: [-0.3, 0.9], lean: 0.3, hand: [0.34, 0.99, 0.28], foot: [0.1, 0.33, 0.2] },
@@ -52,7 +43,7 @@ function normalizeAngle(a) {
   return x
 }
 
-/** Two-bone IK. Returns { joint, end } (end may fall short when the target is out of reach). */
+
 function solveTwoBone(root, target, lenA, lenB, hint) {
   const toTarget = target.clone().sub(root)
   const dist = toTarget.length()
@@ -99,7 +90,7 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
 
   const group = new THREE.Group()
   group.name = 'Rider'
-  const body = new THREE.Group() // scaled as a whole
+  const body = new THREE.Group()
   body.scale.setScalar(female ? 0.95 : 1)
   group.add(body)
 
@@ -108,11 +99,9 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
     return mesh
   }
 
-  // Pelvis
   const pelvis = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.32), pantsMat))
   body.add(pelvis)
 
-  // Torso (rotates about hip for forward lean)
   const torso = new THREE.Group()
   body.add(torso)
   const chest = shadowed(
@@ -124,7 +113,6 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
   shoulders.position.y = TORSO_H - 0.04
   torso.add(shoulders)
 
-  // Head
   const head = new THREE.Group()
   head.position.y = TORSO_H + 0.04
   torso.add(head)
@@ -142,7 +130,6 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
   const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.014, 0.05), darkMat)
   mouth.position.set(0.096, 0.095, 0)
   head.add(mouth)
-  // Half-face helmet (dome) + strap
   const helmet = shadowed(
     new THREE.Mesh(new THREE.SphereGeometry(0.118, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), helmetMat),
   )
@@ -158,7 +145,6 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
     head.add(tail)
   }
 
-  // Limbs
   const arms = [-1, 1].map((side) => ({
     side,
     upper: makeLimb(UPPER_ARM, 0.04, jacketMat),
@@ -184,13 +170,13 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
   }
 
   const state = {
-    mode: 'riding', // riding | dismounting | standing | mounting
-    progress: 0, // 0 = riding, 1 = standing
+    mode: 'riding',
+    progress: 0,
     standPos: new THREE.Vector3(),
     standYaw: 0,
     speaking: false,
     gesture: 0,
-    docAction: 'none', // none | taking | extending
+    docAction: 'none',
     takeWeight: 0,
     extendWeight: 0,
     clock: 0,
@@ -206,13 +192,11 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
     const handBase = new THREE.Vector3().lerpVectors(ridePose.hand, standPose.hand, e)
     const footBase = new THREE.Vector3().lerpVectors(ridePose.foot, standPose.foot, e)
 
-    // Arm gesture while talking (right arm raised and moving)
     const g = state.gesture * e
     const gestureHand = new THREE.Vector3(0.3 + Math.sin(time * 5) * 0.03, 1.02 + Math.sin(time * 7) * 0.04, 0.2)
     const takeHand = new THREE.Vector3(0.16, 1.02, 0.2)
     const extendHand = new THREE.Vector3(0.56, 1.18, 0.1)
 
-    // Make sure the arms can reach the grips: lean further forward when needed
     const reach = (UPPER_ARM + FOREARM) * 0.93
     const farthest = () => {
       const sx = hipX + TORSO_H * 0.92 * Math.sin(lean)
@@ -232,7 +216,6 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
     torso.rotation.z = -lean
     head.rotation.z = lean * 0.85
 
-    // Walking: lift feet during transitions
     const walking = e > 0.02 && e < 0.98 ? Math.sin(state.progress * Math.PI * 5) : 0
 
     const sh = (side) =>
@@ -270,7 +253,6 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
       leg.foot.position.set(end.x + 0.05, end.y - 0.03, end.z)
     }
 
-    // Mouth flap
     mouth.scale.y = state.speaking ? 0.6 + Math.abs(Math.sin(time * 13)) * 2.2 : 0.6
   }
 
@@ -290,7 +272,7 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
     setDocumentAction(action) {
       state.docAction = action || 'none'
     },
-    /** Rider climbs off and walks to `standPos`, turning to face `lookAt` (x, z). */
+   
     startDismount(standPos, lookAt) {
       if (state.mode !== 'riding') return
       state.standPos.copy(standPos)
@@ -306,10 +288,6 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
     isStanding() {
       return state.mode === 'standing'
     },
-    /**
-     * Advance animation. `motor` is the motorcycle group; `onMode(mode)` is called when the
-     * rider finishes a transition ('standing' or 'riding').
-     */
     update(dt, motor, onMode) {
       state.clock += dt
       const prevMode = state.mode

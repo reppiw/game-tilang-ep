@@ -30,11 +30,6 @@ function deriveColor(stnk) {
   const raw = stnk?.physical?.warna ?? 'HITAM'
   return raw.split('(')[0].split('+')[0].trim().toUpperCase()
 }
-
-/**
- * Mengelola satu pasang CanvasTexture dinamis (depan + belakang) untuk satu objek STNK 3D,
- * melapiskan data kasus aktif di atas desain dasar aset Blender tanpa mengubah aset asli.
- */
 export class StnkDynamicTextureSet {
   constructor() {
     this.frontCanvas = document.createElement('canvas')
@@ -99,7 +94,6 @@ export class StnkDynamicTextureSet {
     ctx.textBaseline = 'middle'
     ctx.textAlign = 'left'
 
-    // Kolom data utama di sebelah kanan titik dua ':' pada desain STNK Blender
     const valueX = 304
     const maxW = 250
     drawField(ctx, d.nomorRegistrasi, valueX, 123, maxW, 19, '#0f172a')
@@ -116,10 +110,8 @@ export class StnkDynamicTextureSet {
     drawField(ctx, d.nomorRangka, valueX, 422, 265, 13)
     drawField(ctx, d.nomorMesin, valueX, 448, 265, 14)
 
-    // Berlaku Sampai / Expiry Date di kolom tengah
     drawField(ctx, d.masaBerlaku, 574, 199, 190, 19, '#0f172a')
 
-    // Kotak Pengesahan 1 (status pajak & tanggal daftar)
     const isExpired = /MATI|TERLAMBAT/i.test(d.statusPajak)
     ctx.save()
     ctx.textAlign = 'center'
@@ -139,7 +131,6 @@ export class StnkDynamicTextureSet {
     const d = stnk.data
     const isTaxExpired = /MATI|TERLAMBAT/i.test(d.statusPajak)
 
-    // Latar belakang sisi belakang bernuansa keamanan dokumen STNK
     const grad = ctx.createLinearGradient(0, 0, CANVAS_W, CANVAS_H)
     grad.addColorStop(0, '#dff1eb')
     grad.addColorStop(0.5, '#eff7ee')
@@ -147,7 +138,6 @@ export class StnkDynamicTextureSet {
     ctx.fillStyle = grad
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
 
-    // Garis pola pengaman halus
     ctx.strokeStyle = 'rgba(15, 118, 110, 0.08)'
     ctx.lineWidth = 2
     for (let x = -CANVAS_H; x < CANVAS_W + CANVAS_H; x += 28) {
@@ -156,13 +146,10 @@ export class StnkDynamicTextureSet {
       ctx.lineTo(x + CANVAS_H, CANVAS_H)
       ctx.stroke()
     }
-
-    // Bingkai luar dokumen
     ctx.strokeStyle = '#0f766e'
     ctx.lineWidth = 5
     ctx.strokeRect(18, 18, CANVAS_W - 36, CANVAS_H - 36)
 
-    // Header sisi belakang
     ctx.fillStyle = '#134e4a'
     ctx.fillRect(36, 34, CANVAS_W - 72, 48)
     ctx.fillStyle = '#f8fafc'
@@ -174,7 +161,6 @@ export class StnkDynamicTextureSet {
     ctx.font = 'bold 16px monospace'
     ctx.fillText(stnk.samsatOffice, CANVAS_W - 54, 58)
 
-    // Kolom kiri: Identitas & Pengesahan Pajak PKB
     ctx.textAlign = 'left'
     const rows = [
       ['NOMOR REGISTRASI', d.nomorRegistrasi, '#0f172a'],
@@ -198,7 +184,6 @@ export class StnkDynamicTextureSet {
       y += 46
     }
 
-    // Kotak kanan: Stempel SAMSAT & Catatan Kewajiban
     ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
     ctx.fillRect(880, 108, 466, 298)
     ctx.strokeStyle = '#64748b'
@@ -221,7 +206,6 @@ export class StnkDynamicTextureSet {
       ctx.fillText(line, 902, 176 + idx * 30)
     })
 
-    // Stempel tinta SAMSAT
     ctx.save()
     ctx.translate(1255, 336)
     ctx.rotate(-0.18)
@@ -238,7 +222,6 @@ export class StnkDynamicTextureSet {
     ctx.fillText('SIMULASI', 0, 22)
     ctx.restore()
 
-    // Barcode visual di bagian bawah kotak kanan
     ctx.fillStyle = '#1e293b'
     const bars = [4, 2, 3, 5, 2, 3, 4, 2, 2, 4, 3, 2, 5, 3, 2, 3, 4, 2, 3, 2, 4, 3, 2]
     let bx = 902

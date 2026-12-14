@@ -9,7 +9,7 @@ import { VehicleQueueManager } from './vehicles/VehicleQueueManager'
 import { SceneOptimizer } from './optimization/SceneOptimizer'
 import { StnkHandoffManager } from './stnk/StnkHandoffManager'
 
-// Seated Officer POV inside the Pos Petugas behind the desk, looking out through the front window
+
 const BOOTH_CAMERA_POS = new THREE.Vector3(0.0, 1.88, -7.25)
 const BASE_LOOK_TARGET = new THREE.Vector3(0.35, 0.9, -2.0)
 
@@ -34,22 +34,16 @@ function disposeObjectSubtree(root) {
   })
 }
 
-/**
- * Initializes and mounts the 3D Motorcycle Inspection Simulator scene with
- * Seated Officer Booth POV, rendering optimizations, and Stage 3 Vehicle Queue Manager.
- */
 export function createInspectionScene(container, callbacks = {}) {
   const { onStatsUpdate = null, onQueueUpdate = null, onEvent = null } = callbacks
   const envTextures = createEnvironmentTextures()
   const vehicleTextures = createVehicleTextures()
   const optimizer = new SceneOptimizer()
 
-  // Scene & atmosphere
   const scene = new THREE.Scene()
   scene.background = new THREE.Color('#9ecae8')
   scene.fog = new THREE.Fog('#b5d7ee', 34, 76)
 
-  // Seated Officer Perspective Camera inside the Pos Petugas
   const initialWidth = container.clientWidth || window.innerWidth
   const initialHeight = container.clientHeight || window.innerHeight
   const camera = new THREE.PerspectiveCamera(DEFAULT_FOV, initialWidth / Math.max(initialHeight, 1), 0.15, 120)
@@ -82,7 +76,6 @@ export function createInspectionScene(container, callbacks = {}) {
   }
   applyCameraOrientation()
 
-  // Renderer with optimized soft shadows and filmic tone mapping
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.setSize(initialWidth, initialHeight)
@@ -96,7 +89,6 @@ export function createInspectionScene(container, callbacks = {}) {
 
   container.appendChild(renderer.domElement)
 
-  // Lighting rig
   const hemiLight = new THREE.HemisphereLight('#dff0ff', '#6c6558', 0.94)
   hemiLight.position.set(0, 24, 0)
   scene.add(hemiLight)
@@ -124,7 +116,6 @@ export function createInspectionScene(container, callbacks = {}) {
   fillLight.position.set(-14, 10, 14)
   scene.add(fillLight)
 
-  // Build world modules with optimizer integration
   scene.add(buildRoadAndInspectionArea(envTextures, optimizer))
   const { group: boothGroup, beaconDomeMat } = buildCheckpointBooth(envTextures)
   scene.add(boothGroup)
@@ -136,7 +127,6 @@ export function createInspectionScene(container, callbacks = {}) {
 
   scene.add(buildSurroundings(envTextures, optimizer))
 
-  // Stage 3 Vehicle Queue Manager
   const vehicleLayer = new THREE.Group()
   vehicleLayer.name = 'InspectionVehicleLayer'
   scene.add(vehicleLayer)
@@ -149,7 +139,6 @@ export function createInspectionScene(container, callbacks = {}) {
   const stnkHandoff = new StnkHandoffManager(scene, camera, queueManager, onEvent)
   queueManager.resetTrialQueue()
 
-  // Constrained inside-booth observation controls (drag to glance slightly, wheel to zoom)
   let isDragging = false
   let downX = 0
   let downY = 0
@@ -203,7 +192,6 @@ export function createInspectionScene(container, callbacks = {}) {
   window.addEventListener('pointerup', handlePointerUp)
   dom.addEventListener('wheel', handleWheel, { passive: false })
 
-  // Resize handling
   const handleResize = () => {
     const width = container.clientWidth || window.innerWidth
     const height = container.clientHeight || window.innerHeight
@@ -232,7 +220,6 @@ export function createInspectionScene(container, callbacks = {}) {
     }
   }
 
-  // Render loop
   let frameId = 0
   const clock = new THREE.Clock()
   let lastTelemetryAt = -1
@@ -304,7 +291,6 @@ export function createInspectionScene(container, callbacks = {}) {
     rotateInspectSide: (delta) => queueManager.rotateInspectSide(delta),
     setInspectSide: (idx) => queueManager.setInspectSide(idx),
     setRiderSpeaking: (speaking) => queueManager.setActiveRiderSpeaking(speaking),
-    /** Screen position (px, relative to the canvas) just above the active rider's head. */
     projectRiderHead: () => {
       const head = queueManager.getActiveRiderHead(new THREE.Vector3())
       if (!head) return null

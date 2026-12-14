@@ -59,7 +59,6 @@ export function saveShiftProgression(current, shiftSummary) {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
     }
   } catch {
-    // Abaikan jika penyimpanan browser penuh atau diblokir
   }
 
   return next
@@ -72,7 +71,6 @@ export function resetProgression() {
       window.localStorage.removeItem(STORAGE_KEY)
     }
   } catch {
-    // Abaikan jika penyimpanan tidak tersedia
   }
   return fresh
 }

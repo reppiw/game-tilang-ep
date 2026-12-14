@@ -1,11 +1,5 @@
-/**
- * Fictional STNK document variations, field definitions, answer key (verdict),
- * and rider dialog lines. All names and numbers are fictional (for learning only).
- */
-
 export const ACTION_ORDER = ['loloskan', 'tilang', 'amankan']
 
-/** In-game "today" used to judge expiry. Shown in the STNK viewer. */
 export const GAME_TODAY = '15-06-2026'
 
 export const ACTIONS = {
@@ -29,10 +23,6 @@ export const ACTIONS = {
   },
 }
 
-/**
- * Daftar temuan inspeksi fisik & pencocokan database yang dapat ditandai petugas
- * sebelum mengambil keputusan akhir.
- */
 export const INSPECTION_FINDINGS = [
   { key: 'platFisikBeda', label: 'Pelat nomor fisik tidak sesuai STNK', category: 'fisik' },
   { key: 'jenisFisikBeda', label: 'Jenis/tipe motor fisik tidak sesuai STNK', category: 'fisik' },
@@ -60,7 +50,7 @@ export const STNK_FIELDS = [
 export const STNK_VARIATIONS = [
   {
     id: 'stnk-matic-valid',
-    engineCc: 125, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
+    engineCc: 125,
     gender: 'L',
     verdict: {
       action: 'loloskan',
@@ -102,7 +92,7 @@ export const STNK_VARIATIONS = [
   },
   {
     id: 'stnk-bebek-pajak-mati',
-    engineCc: 125, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
+    engineCc: 125,
     gender: 'P',
     verdict: {
       action: 'tilang',
@@ -144,7 +134,7 @@ export const STNK_VARIATIONS = [
   },
   {
     id: 'stnk-sport-jenis-beda',
-    engineCc: 150, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
+    engineCc: 150,
     gender: 'L',
     verdict: {
       action: 'amankan',
@@ -186,7 +176,7 @@ export const STNK_VARIATIONS = [
   },
   {
     id: 'stnk-matic-nopol-beda',
-    engineCc: 155, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
+    engineCc: 155,
     gender: 'P',
     verdict: {
       action: 'tilang',
@@ -228,7 +218,7 @@ export const STNK_VARIATIONS = [
   },
   {
     id: 'stnk-bebek-valid',
-    engineCc: 115, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
+    engineCc: 115,
     gender: 'L',
     verdict: {
       action: 'loloskan',
@@ -270,7 +260,7 @@ export const STNK_VARIATIONS = [
   },
   {
     id: 'stnk-sport-valid',
-    engineCc: 150, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
+    engineCc: 150,
     gender: 'L',
     verdict: {
       action: 'loloskan',
@@ -312,7 +302,7 @@ export const STNK_VARIATIONS = [
   },
   {
     id: 'stnk-naked-valid',
-    engineCc: 150, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
+    engineCc: 150,
     gender: 'L',
     verdict: {
       action: 'loloskan',
@@ -354,7 +344,7 @@ export const STNK_VARIATIONS = [
   },
   {
     id: 'stnk-naked-rangka-janggal',
-    engineCc: 155, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
+    engineCc: 155,
     gender: 'L',
     verdict: {
       action: 'amankan',
@@ -396,7 +386,7 @@ export const STNK_VARIATIONS = [
   },
   {
     id: 'stnk-sport-stnk-habis',
-    engineCc: 155, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
+    engineCc: 155,
     gender: 'L',
     verdict: {
       action: 'tilang',
@@ -438,7 +428,7 @@ export const STNK_VARIATIONS = [
   },
   {
     id: 'stnk-matic-tahun-mustahil',
-    engineCc: 110, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
+    engineCc: 110,
     gender: 'P',
     verdict: {
       action: 'amankan',
@@ -606,15 +596,9 @@ export const STNK_VARIATIONS = [
   },
 ]
 
-/** Human-readable owner name from STNK (UPPERCASE -> Title Case). */
 export function ownerDisplayName(stnk) {
   return stnk.data.namaPemilik.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
 }
-
-/**
- * Selects a matching STNK variation for the spawned vehicle category,
- * cycling through variations so both valid and discrepant documents appear.
- */
 export function pickStnkVariation(category, spawnSequenceIndex = 0) {
   const candidates = STNK_VARIATIONS.filter((entry) => entry.vehicleCategory === category)
   if (candidates.length === 0) {

@@ -1,8 +1,4 @@
 import * as THREE from 'three'
-
-/**
- * Creates a traffic sign on a galvanized steel pole with a concrete footing.
- */
 function createTrafficSign({ texture, shape = 'square', x, z, yBase = 0.22, rotationY = 0 }) {
   const signGroup = new THREE.Group()
   signGroup.position.set(x, yBase, z)
@@ -76,10 +72,6 @@ function createTrafficSign({ texture, shape = 'square', x, z, yBase = 0.22, rota
 
   return signGroup
 }
-
-/**
- * Creates a distance-based LOD streetlight (High near camera, Low simplified when far).
- */
 function createStreetLightLOD(x, z, faceDirectionZ = 1, yBase = 0.22) {
   const lod = new THREE.LOD()
   lod.position.set(x, yBase, z)
@@ -131,10 +123,6 @@ function createStreetLightLOD(x, z, faceDirectionZ = 1, yBase = 0.22) {
 
   return lod
 }
-
-/**
- * Creates a concrete sidewalk planter box with ornamental greenery.
- */
 function createPlanterBox(x, z, yBase = 0.22) {
   const planter = new THREE.Group()
   planter.position.set(x, yBase, z)
@@ -171,15 +159,11 @@ function createPlanterBox(x, z, yBase = 0.22) {
   return planter
 }
 
-/**
- * Builds all traffic signs, instanced road barriers, instanced cones, instanced bollards,
- * LOD streetlights, and checkpoint decorations aligned around bay (X = +0.5, Z = -2.0).
- */
+
 export function buildCheckpointProps(textures, optimizer) {
   const group = new THREE.Group()
   group.name = 'CheckpointProps'
 
-  // 1. Traffic Signs (angled cleanly so visible from incoming road & booth window)
   const signSpecs = [
     { texture: textures.signWarningMap, shape: 'diamond', x: -10.5, z: -4.45, rotationY: -0.7 },
     { texture: textures.signSpeedMap, shape: 'circle', x: -7.5, z: -4.45, rotationY: -0.65 },
@@ -192,7 +176,7 @@ export function buildCheckpointProps(textures, optimizer) {
     optimizer?.registerCullable(sign, { padding: 0.5 })
   }
 
-  // 2. Instanced Road Barriers (flanking the yard & opposite sidewalk, keeping central view wide)
+ 
   const barrierCoords = [
     [-9.8, 0.22, -4.35],
     [-7.6, 0.22, -4.35],
@@ -241,7 +225,6 @@ export function buildCheckpointProps(textures, optimizer) {
   optimizer?.registerInstancedMesh(barrierLowerInst, barrierCoords.length)
   optimizer?.registerInstancedMesh(barrierUpperInst, barrierCoords.length)
 
-  // 3. Instanced Traffic Cones framing wide entry/exit gaps around bay (X = +0.5, Z = -2.0)
   const conePositions = [
     [-7.4, 0.03, -0.25],
     [-6.2, 0.03, -0.35],
@@ -296,7 +279,6 @@ export function buildCheckpointProps(textures, optimizer) {
   optimizer?.registerInstancedMesh(coneBodyInst, conePositions.length)
   optimizer?.registerInstancedMesh(coneBandInst, conePositions.length)
 
-  // 4. Boom Gate (Palang Pintu Pemeriksaan) at bay exit X = +5.2
   const boomGate = new THREE.Group()
   boomGate.position.set(5.2, 0.22, -4.4)
 
@@ -334,7 +316,6 @@ export function buildCheckpointProps(textures, optimizer) {
   group.add(boomGate)
   optimizer?.registerCullable(boomGate, { padding: 0.5 })
 
-  // 5. Instanced Safety Bollards protecting the booth corners
   const bollardCoords = [
     [-3.2, 0.22, -4.65],
     [3.15, 0.22, -4.65],
@@ -360,7 +341,6 @@ export function buildCheckpointProps(textures, optimizer) {
   group.add(bollardInst)
   optimizer?.registerInstancedMesh(bollardInst, bollardCoords.length)
 
-  // 6. LOD Streetlights along both sides of the road
   const lightSpecs = [
     [-13.5, -9.8, 1],
     [-5.8, -9.8, 1],
@@ -375,7 +355,6 @@ export function buildCheckpointProps(textures, optimizer) {
     optimizer?.registerLOD(lightLod, { padding: 1.0 })
   }
 
-  // 7. CCTV Camera Pole overlooking the motorcycle bay
   const cctvGroup = new THREE.Group()
   cctvGroup.position.set(5.9, 0.22, -7.85)
   const cctvPole = new THREE.Mesh(
@@ -403,7 +382,6 @@ export function buildCheckpointProps(textures, optimizer) {
   group.add(cctvGroup)
   optimizer?.registerCullable(cctvGroup, { padding: 0.5 })
 
-  // 8. Planter Boxes & Decorative Sidewalk Props
   for (const [px, pz] of [
     [-4.2, -6.5],
     [4.4, -6.5],

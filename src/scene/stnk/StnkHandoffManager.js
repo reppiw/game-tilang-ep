@@ -9,7 +9,6 @@ const TAKING_DURATION = 0.55
 const EXTENDING_DURATION = 0.65
 const TRANSFERRING_DURATION = 0.78
 
-// Titik kontrol kurva Bezier di tengah bukaan jendela pos petugas (bebas kaca & meja)
 const WINDOW_ARC_CONTROL = new THREE.Vector3(0.32, 1.5, -5.35)
 
 const easeInOut = (t) => t * t * (3 - 2 * t)
@@ -22,7 +21,6 @@ function buildOfficerLeftHand() {
   const cuffMat = new THREE.MeshStandardMaterial({ color: '#27496d', roughness: 0.65 })
   const skinMat = new THREE.MeshStandardMaterial({ color: '#d9a273', roughness: 0.78 })
 
-  // Lengan bawah seragam petugas
   const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.26, 10), sleeveMat)
   forearm.rotation.x = Math.PI * 0.44
   forearm.rotation.z = -0.18
@@ -35,27 +33,22 @@ function buildOfficerLeftHand() {
   cuff.position.set(-0.015, -0.02, 0.045)
   handGroup.add(cuff)
 
-  // Telapak tangan kiri
   const palm = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.024, 0.086), skinMat)
   palm.position.set(0.005, 0.005, -0.025)
   palm.rotation.x = -0.18
   palm.rotation.z = -0.12
   handGroup.add(palm)
-
-  // Ibu jari (sisi kanan pada tangan kiri)
   const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.032, 4, 6), skinMat)
   thumb.position.set(0.042, 0.022, -0.025)
   thumb.rotation.z = 0.55
   thumb.rotation.x = -0.2
   handGroup.add(thumb)
 
-  // Jari-jari penopang dokumen
   const fingers = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.018, 0.042), skinMat)
   fingers.position.set(0.002, 0.002, -0.078)
   fingers.rotation.x = 0.12
   handGroup.add(fingers)
 
-  // Anchor tempat STNK menempel pada tangan kiri pemain
   const gripAnchor = new THREE.Group()
   gripAnchor.name = 'OfficerLeftHandGripAnchor'
   gripAnchor.position.set(0.02, 0.075, -0.045)
@@ -64,11 +57,6 @@ function buildOfficerLeftHand() {
 
   return { handGroup, gripAnchor }
 }
-
-/**
- * Mengelola pemuatan aset Blender `STNK.glb`, animasi penyerahan dari tangan NPC
- * melalui jendela pos menuju tangan kiri pemain di POV kamera.
- */
 export class StnkHandoffManager {
   constructor(scene, camera, queueManager, onEvent = null) {
     this.scene = scene
@@ -76,14 +64,14 @@ export class StnkHandoffManager {
     this.queueManager = queueManager
     this.onEvent = onEvent
 
-    this.state = 'idle' // idle | taking | extending | transferring | held
+    this.state = 'idle'
     this.timer = 0
     this.clock = 0
     this.activeVehicleId = null
     this.disposed = false
     this.flipped = false
     this.flipProgress = 0
-    this.zoomLevel = 0 // 0 = di samping tangan, 1 = dekat, 2 = perbesar
+    this.zoomLevel = 0
     this.zoomProgress = 0
     this.halfW = 0.115
     this.halfH = 0.038
@@ -97,7 +85,6 @@ export class StnkHandoffManager {
     this.stnkRoot.add(this.modelHolder)
     this.dynamicTextures = new StnkDynamicTextureSet()
 
-    // Tangan kiri petugas melekat pada kamera POV
     const { handGroup, gripAnchor } = buildOfficerLeftHand()
     this.leftHandGroup = handGroup
     this.gripAnchor = gripAnchor
@@ -105,7 +92,6 @@ export class StnkHandoffManager {
     this.leftHandGroup.position.set(-0.28, -0.62, -0.45)
     this.camera.add(this.leftHandGroup)
 
-    // Anchor terpisah di tengah layar saat mode zoom (tanpa tangan kiri)
     this.inspectAnchor = new THREE.Group()
     this.inspectAnchor.name = 'StnkInspectCenterAnchor'
     this.inspectAnchor.position.set(0, 0.015, -0.46)
@@ -138,8 +124,6 @@ export class StnkHandoffManager {
             if (!frontMesh) frontMesh = obj
           }
         })
-
-        // Pertahankan material & desain dasar Blender, lapisi dengan CanvasTexture dinamis
         if (frontMesh?.material) {
           const mat = Array.isArray(frontMesh.material) ? frontMesh.material[0] : frontMesh.material
           const baseImage = mat.map?.image ?? null
@@ -148,7 +132,7 @@ export class StnkHandoffManager {
           mat.map = this.dynamicTextures.frontTexture
           mat.needsUpdate = true
 
-          // Sisi belakang memakai geometri Plane.001 yang sama dengan orientasi terbaca saat dibalik
+         
           const backMat = new THREE.MeshStandardMaterial({
             map: this.dynamicTextures.backTexture,
             roughness: mat.roughness ?? 0.5,
@@ -163,8 +147,6 @@ export class StnkHandoffManager {
           backMesh.receiveShadow = true
           frontMesh.add(backMesh)
         }
-
-        // Normalisasi skala dan titik tengah tanpa mengubah desain/material asli Blender
         root.updateMatrixWorld(true)
         const box = new THREE.Box3().setFromObject(root)
         const size = new THREE.Vector3()
@@ -181,13 +163,11 @@ export class StnkHandoffManager {
         root.scale.multiplyScalar(normScale)
         root.position.set(-center.x * normScale, -center.y * normScale, -center.z * normScale)
 
-        // Batalkan rotasi Y ~180° dari Blender agar orientasi baca tegak saat menghadap kamera
         this.modelHolder.rotation.y = Math.PI
         this.modelHolder.add(root)
       },
       undefined,
       () => {
-        // Fallback aman bila aset gagal dimuat
       },
     )
   }
@@ -246,7 +226,6 @@ export class StnkHandoffManager {
     const clampedDt = Math.min(dt, 0.05)
     this.clock += clampedDt
 
-    // Tangan kiri turun/hilang saat mode zoom STNK agar fokus hanya pada dokumen STNK
     const targetHandRaise = this.state === 'transferring' || (this.state === 'held' && this.zoomLevel === 0) ? 1 : 0
     this.handRaise += (targetHandRaise - this.handRaise) * Math.min(1, 8.5 * clampedDt)
 
@@ -325,7 +304,6 @@ export class StnkHandoffManager {
       this.gripAnchor.getWorldPosition(this.tmpVecB)
       this.gripAnchor.getWorldQuaternion(this.tmpQuatB)
 
-      // Kurva Bezier kuadratik melalui bukaan jendela pos petugas
       const inv = 1 - t
       this.stnkRoot.position
         .set(0, 0, 0)

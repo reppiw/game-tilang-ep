@@ -1,8 +1,5 @@
 import { FACTORY_BOOK } from './factoryBook'
 
-/**
- * Simulasi hasil pencarian database Samsat & spesifikasi pabrik berdasarkan data STNK.
- */
 export function lookupVehicleDatabase(stnk) {
   if (!stnk?.data) return null
   const { data } = stnk

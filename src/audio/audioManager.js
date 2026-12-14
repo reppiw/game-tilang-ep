@@ -1,10 +1,5 @@
-/**
- * Audio game pos pemeriksaan (Web Audio). Semua file ada di public/audio/ (lihat PANDUAN_SUARA.md).
- */
-
 const BASE = import.meta.env.BASE_URL ?? '/'
 
-/** volume = pengali gain, offset = detik hening di awal file yang dilewati. */
 export const SFX = {
   'suasana-utama': { file: 'suasana-utama', volume: 0.9 },
   suasana: { file: 'suasana', volume: 0.45 },
@@ -22,9 +17,9 @@ export const SFX = {
 }
 
 const TRAINS = ['kereta-1', 'kereta-2', 'kereta-3']
-const TRAIN_FIRST_MS = [10000, 25000] // jeda kereta pertama
-const TRAIN_GAP_MS = [28000, 55000] // jeda setelah kereta sebelumnya selesai
-const AMBIENCE_ORDER = ['suasana-utama', 'suasana'] // diputar bergantian
+const TRAIN_FIRST_MS = [10000, 25000]
+const TRAIN_GAP_MS = [28000, 55000]
+const AMBIENCE_ORDER = ['suasana-utama', 'suasana']
 const AMBIENCE_CROSSFADE_S = 2
 const CHARS_PER_SECOND = 32
 
@@ -36,18 +31,17 @@ class AudioManager {
     this.master = null
     this.muted = false
     this.volume = 0.8
-    this.buffers = new Map() // id -> Promise<AudioBuffer | null>
+    this.buffers = new Map()
     this.ambient = null
     this.ambientTimer = null
     this.train = null
     this.trainTimer = null
     this.lastTrain = null
     this.session = 0
-    this.motors = new Map() // vehicleId -> { source, gain, cancelled }
+    this.motors = new Map()
     this.speech = null
   }
 
-  /** Harus dipanggil dari aksi pengguna (tombol Mulai Shift). */
   unlock() {
     if (!this.ctx) {
       const Ctx = window.AudioContext || window.webkitAudioContext
@@ -111,7 +105,6 @@ class AudioManager {
     handle.source.stop(t + seconds)
   }
 
-  /** Efek sekali putar. */
   async play(id) {
     const def = SFX[id]
     if (!def) return
@@ -119,9 +112,6 @@ class AudioManager {
     if (buffer) this.start(buffer, def)
   }
 
-  // ---------- motor ----------
-
-  /** Suara mesin satu motor. cc = kapasitas FISIK motor saat ini, bukan angka di STNK. */
   async playMotor(vehicleId, cc, { maxSeconds } = {}) {
     this.stopMotor(vehicleId)
     const handle = { cancelled: false }
@@ -146,12 +136,6 @@ class AudioManager {
     this.fadeOut(handle, fadeSeconds)
   }
 
-  // ---------- dialog (pengganti voice acting) ----------
-
-  /**
-   * Memunculkan teks huruf demi huruf sambil memutar dialogue blip.
-   * onProgress(jumlahHuruf) dipanggil selama teks berjalan; selesai saat teks lengkap.
-   */
   speak(line, { gender = 'L', onProgress } = {}) {
     this.stopSpeaking()
     return new Promise((done) => {
@@ -185,7 +169,6 @@ class AudioManager {
     speech.done()
   }
 
-  // ---------- ambience + kereta ----------
 
   startAmbient() {
     this.stopAmbient()
@@ -193,7 +176,6 @@ class AudioManager {
     this.playAmbience(0, this.session)
   }
 
-  /** Memutar satu ambience, lalu crossfade ke giliran berikutnya sebelum habis. */
   async playAmbience(index, session) {
     const id = AMBIENCE_ORDER[index % AMBIENCE_ORDER.length]
     const buffer = await this.load(id)
@@ -227,7 +209,6 @@ class AudioManager {
     }, between(range))
   }
 
-  /** Hentikan ambience, kereta, dan semua motor (akhir shift). */
   stopAmbient() {
     this.session += 1
     window.clearTimeout(this.trainTimer)

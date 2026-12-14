@@ -6,11 +6,6 @@ import {
   createWheelAssembly,
   tagSelectablePart,
 } from '../vehicleParts'
-
-/**
- * Builds a 3D Motor Naked (Streetfighter / Exposed Frame) placeholder model
- * with selectable component groups. Facing +X, ground plane at Y = 0.
- */
 export function createMotorNaked(textures, options = {}) {
   const root = new THREE.Group()
   root.name = 'vehicle_naked'
@@ -39,7 +34,6 @@ export function createMotorNaked(textures, options = {}) {
 
   const parts = {}
 
-  // 1. Chunky 17" Naked Alloy Wheels
   const wheelR = 0.305
   const frontWheel = createWheelAssembly({
     outerRadius: wheelR,
@@ -75,10 +69,8 @@ export function createMotorNaked(textures, options = {}) {
   root.add(rearWheel)
   parts.rear_wheel = rearWheel
 
-  // 2. Exposed Trellis Frame, Muscular Fuel Tank + Shrouds, Fork & Tail Subframe
   const body = new THREE.Group()
 
-  // Muscular tank + side radiator shrouds (NO full lower fairing)
   const fuelTank = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.26, 0.38), tankMat)
   fuelTank.position.set(0.14, 0.85, 0)
   fuelTank.rotation.z = -0.1
@@ -95,7 +87,6 @@ export function createMotorNaked(textures, options = {}) {
     body.add(shroud)
   }
 
-  // Exposed steel tubular trellis frame bars on both sides
   for (const tz of [-0.14, 0.14]) {
     const topTube = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.56, 8), frameMat)
     topTube.rotation.z = Math.PI / 2 - 0.18
@@ -113,7 +104,6 @@ export function createMotorNaked(textures, options = {}) {
     body.add(subFrame)
   }
 
-  // Exposed front forks + compact front fender
   for (const fz of [-0.095, 0.095]) {
     const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.022, 0.66, 12), shared.chromeMat)
     fork.position.set(0.57, 0.59, fz)
@@ -126,7 +116,6 @@ export function createMotorNaked(textures, options = {}) {
   frontFender.rotation.z = -0.14
   body.add(frontFender)
 
-  // Swingarm & compact rear tail bracket
   for (const sz of [-0.11, 0.11]) {
     const swingarm = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.075, 0.045), shared.alloyMat)
     swingarm.position.set(-0.4, 0.32, sz)
@@ -147,7 +136,6 @@ export function createMotorNaked(textures, options = {}) {
   root.add(body)
   parts.body = body
 
-  // 3. Sculpted Naked Seat
   const seat = new THREE.Group()
   const mainSeat = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.1, 0.28), shared.seatMat)
   mainSeat.position.set(-0.32, 0.78, 0)
@@ -158,7 +146,6 @@ export function createMotorNaked(textures, options = {}) {
   root.add(seat)
   parts.seat = seat
 
-  // 4. Wide Upright Tubular Handlebar (Stang Lebar)
   const handlebar = new THREE.Group()
   const riser = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.14), shared.alloyMat)
   riser.position.set(0.41, 0.94, 0)
@@ -187,7 +174,6 @@ export function createMotorNaked(textures, options = {}) {
   root.add(handlebar)
   parts.handlebar = handlebar
 
-  // 5. Round Naked Mirrors
   const mirrors = new THREE.Group()
   for (const side of [-1, 1]) {
     const m = createMirrorAssembly({
@@ -205,7 +191,6 @@ export function createMotorNaked(textures, options = {}) {
   root.add(mirrors)
   parts.mirrors = mirrors
 
-  // 6. Signature Exposed Round/Compact Naked Headlight Unit
   const headlight = new THREE.Group()
   const hlBucket = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.085, 0.14, 18), trimMat)
   hlBucket.rotation.z = Math.PI / 2
@@ -232,7 +217,6 @@ export function createMotorNaked(textures, options = {}) {
   root.add(headlight)
   parts.headlight = headlight
 
-  // 7. Compact Rear Taillight
   const taillight = new THREE.Group()
   const tlLens = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.075, 0.16), shared.taillightMat)
   tlLens.position.set(-0.76, 0.86, 0)
@@ -248,7 +232,6 @@ export function createMotorNaked(textures, options = {}) {
   root.add(taillight)
   parts.taillight = taillight
 
-  // 8. Prominent Exposed Upright Engine Block + Finned Cylinder + Radiator
   const engine = new THREE.Group()
   const crankcase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.28), bronzeEngineMat)
   crankcase.position.set(0.04, 0.35, 0)
@@ -259,7 +242,6 @@ export function createMotorNaked(textures, options = {}) {
   cylinderBlock.rotation.z = -0.22
   engine.add(cylinderBlock)
 
-  // Cooling fin ridges
   for (let fy = 0.48; fy <= 0.62; fy += 0.045) {
     const fin = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.012, 0.24), shared.chromeMat)
     fin.position.set(0.12, fy, 0)
@@ -276,7 +258,6 @@ export function createMotorNaked(textures, options = {}) {
   root.add(engine)
   parts.engine = engine
 
-  // 9. Exposed Curved Header Pipes + Shorty Stubby Under-Slung Exhaust
   const exhaust = new THREE.Group()
   const headerDown = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.34, 10), shared.chromeMat)
   headerDown.position.set(0.27, 0.36, 0.11)
@@ -296,7 +277,6 @@ export function createMotorNaked(textures, options = {}) {
   root.add(exhaust)
   parts.exhaust = exhaust
 
-  // 10. Front & Rear License Plates
   const plateFront = createLicensePlate(textures.plateMap, 0.21, 0.095)
   plateFront.position.set(0.64, 0.69, 0)
   plateFront.rotation.z = 0.25

@@ -5,10 +5,6 @@ const SIZES = {
   md: 'h-8 w-8',
   lg: 'h-10 w-10',
 }
-
-/**
- * Tombol tutup / keluar berbasis gambar silang merah tanpa kotak pembungkus.
- */
 export default function CloseButton({ onClick, title = 'Tutup', size = 'md', className = '' }) {
   return (
     <button

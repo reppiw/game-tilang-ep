@@ -1,8 +1,3 @@
-/**
- * Rider (pengendara) dialog. Every line has a stable `id`.
- * Lines are shown as typewriter text with a dialogue blip (see audioManager.speak).
- */
-
 const GENERIC = {
   loloskan: [
     { id: 'reaksi-loloskan-1', text: 'Terima kasih, Pak. Hati-hati bertugas ya.' },
@@ -22,7 +17,6 @@ let reactionCursor = 0
 
 import { ownerDisplayName } from './stnkData.js'
 
-/** Lines tied to one vehicle: salam (greeting), stnk (handing over), alasan (when asked). */
 export function getRiderLines(stnk) {
   const l = stnk.lines
   return {
@@ -31,11 +25,6 @@ export function getRiderLines(stnk) {
     alasan: { id: `${stnk.id}_alasan`, text: l.alasan },
   }
 }
-
-/**
- * Dialog pembuka bercabang berbasis data kasus aktif.
- * Tahap 1: sapaan pembuka + 3 pilihan respons petugas dan balasan spesifik kasus.
- */
 export function buildOpeningDialogue(stnk) {
   const lines = getRiderLines(stnk)
   const owner = ownerDisplayName(stnk)
@@ -98,7 +87,6 @@ export function buildOpeningDialogue(stnk) {
   }
 }
 
-/** Reaction after the officer's decision. */
 export function getReactionLine(action) {
   const pool = GENERIC[action] ?? GENERIC.loloskan
   const line = pool[reactionCursor % pool.length]
@@ -106,7 +94,6 @@ export function getReactionLine(action) {
   return line
 }
 
-/** Every line in the game (used by the sound guide and the audio preloader). */
 export function listAllLineIds(stnkList) {
   const ids = []
   for (const stnk of stnkList) {

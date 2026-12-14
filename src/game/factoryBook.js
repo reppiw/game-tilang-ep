@@ -1,4 +1,3 @@
-/** Buku data pabrik (data simulasi). Satu halaman per tipe motor. */
 export const FACTORY_BOOK = [
   { merek: 'HONDA', tipe: 'BEAT STREET', jenis: 'Matic', cc: 110, rangka: 'MH1JFZ', mesin: 'JFZ1E', tahun: '2016 – 2026' },
   { merek: 'HONDA', tipe: 'SCOOPY STYLISH', jenis: 'Matic', cc: 110, rangka: 'MH1JM0', mesin: 'JM02E', tahun: '2017 – 2026' },

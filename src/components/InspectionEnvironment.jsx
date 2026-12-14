@@ -41,10 +41,6 @@ const emptyGame = () => ({
   log: [],
 })
 
-/**
- * Full game: 3D checkpoint scene + shift flow (start, inspect, decide, feedback, result),
- * rider dialogue and sound.
- */
 export default function InspectionEnvironment() {
   const containerRef = useRef(null)
   const sceneApiRef = useRef(null)
@@ -65,7 +61,7 @@ export default function InspectionEnvironment() {
   const [decisionModal, setDecisionModal] = useState(null)
   const [progression, setProgression] = useState(loadProgression)
 
-  const [phase, setPhase] = useState('start') // start | playing | result
+  const [phase, setPhase] = useState('start')
   const [game, setGame] = useState(emptyGame)
   const [feedback, setFeedback] = useState(null)
   const [helpOpen, setHelpOpen] = useState(false)
@@ -74,9 +70,9 @@ export default function InspectionEnvironment() {
   const [bookPage, setBookPage] = useState(0)
   const [engineCheckedId, setEngineCheckedId] = useState(null)
   const [bubble, setBubble] = useState(null)
-  const [dialogue, setDialogue] = useState(null) // { vehicleId, open, nodeId }
-  const [stnkHandoffByVehicle, setStnkHandoffByVehicle] = useState({}) // { [id]: 'none' | 'handing' | 'held' }
-  const [stnkInspect3D, setStnkInspect3D] = useState({ flipped: false, zoom: 0 }) // zoom: 0 | 1 | 2
+  const [dialogue, setDialogue] = useState(null)
+  const [stnkHandoffByVehicle, setStnkHandoffByVehicle] = useState({})
+  const [stnkInspect3D, setStnkInspect3D] = useState({ flipped: false, zoom: 0 })
 
   const phaseRef = useRef('start')
   const spawnedRef = useRef(SHIFT_SIZE)
@@ -97,7 +93,6 @@ export default function InspectionEnvironment() {
     gameRef.current = game
   }, [game])
 
-  // ---------- scene lifecycle ----------
   useEffect(() => {
     const container = containerRef.current
     if (!container) return undefined
@@ -159,7 +154,6 @@ export default function InspectionEnvironment() {
     }
   }, [])
 
-  // ---------- rider speech ----------
   const say = useCallback(async (line, gender) => {
     speechToken.current += 1
     const token = speechToken.current
@@ -189,7 +183,6 @@ export default function InspectionEnvironment() {
     setBubble(null)
   }, [])
 
-  // Speech bubble follows the rider's head on screen
   useEffect(() => {
     let raf = 0
     const tick = () => {
@@ -267,7 +260,6 @@ export default function InspectionEnvironment() {
     setStnkInspect3D({ flipped: false, zoom: 0 })
   }, [])
 
-  // Keyboard ArrowLeft / ArrowRight rotate motor, F flips held 3D STNK, Escape lowers zoom
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (isStnkOpen || decisionModal || phase !== 'playing') return
@@ -308,7 +300,6 @@ export default function InspectionEnvironment() {
   const currentDialogueNode =
     dialogueNodes && dialogue ? (dialogueNodes[dialogue.nodeId] ?? dialogueNodes.opening) : null
 
-  // ---------- game flow ----------
   const startShift = () => {
     audio.unlock()
     stopSay()
@@ -332,10 +323,10 @@ export default function InspectionEnvironment() {
     sceneApiRef.current?.setFocusVehicle(false)
     greetedRef.current = null
     stnkSpokenRef.current = null
-    spawnedRef.current = 4 // resetQueue spawns 4 motorcycles
+    spawnedRef.current = 4
     setGame(emptyGame())
     audio.stopAmbient()
-    phaseRef.current = 'playing' // sebelum resetQueue agar motor pertama ikut bersuara
+    phaseRef.current = 'playing'
     sceneApiRef.current?.resetQueue()
     setPhase('playing')
     audio.startAmbient()
@@ -558,7 +549,6 @@ export default function InspectionEnvironment() {
         aria-label="Sudut Pandang Petugas Pos Pemeriksaan Motor"
       />
 
-      {/* Top-left: shift status + queue */}
       <div className="pointer-events-auto absolute top-4 left-4 z-10 flex w-72 flex-col gap-2.5 rounded-xl border border-slate-700/60 bg-slate-900/85 p-3 text-slate-100 shadow-xl backdrop-blur-sm">
         <div className="grid grid-cols-3 gap-1.5 text-center">
           <div className="rounded-lg bg-slate-800/80 px-1 py-1.5">
@@ -608,7 +598,6 @@ export default function InspectionEnvironment() {
         </div>
       </div>
 
-      {/* Top-center: vehicle observation + STNK + ask rider */}
       <div className="pointer-events-auto absolute top-4 left-1/2 z-10 flex w-max max-w-[max(24rem,calc(100vw-44rem))] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/85 px-3 py-2 text-slate-100 shadow-xl backdrop-blur-sm">
         <button
           type="button"
@@ -705,7 +694,6 @@ export default function InspectionEnvironment() {
         </button>
       </div>
 
-      {/* Top-right: POV, sound, help, stats */}
       <div className="pointer-events-auto absolute top-4 right-4 z-10 flex flex-col items-end gap-2">
         <div className="flex items-center gap-1.5 rounded-xl border border-slate-700/60 bg-slate-900/85 px-3 py-2 text-slate-100 shadow-lg backdrop-blur-sm">
           <span className="mr-1 text-[11px] font-semibold tracking-wider text-sky-300 uppercase">POV Pos</span>
@@ -772,7 +760,6 @@ export default function InspectionEnvironment() {
         )}
       </div>
 
-      {/* Bottom: officer decision panel triggers */}
       {playing && (
         <div className="pointer-events-auto absolute bottom-4 left-1/2 z-10 flex w-max max-w-[96vw] -translate-x-1/2 flex-wrap items-stretch justify-center gap-2.5 rounded-2xl border border-slate-700/60 bg-slate-900/85 p-2.5 shadow-xl backdrop-blur-sm">
           <button
@@ -802,8 +789,6 @@ export default function InspectionEnvironment() {
           ))}
         </div>
       )}
-
-      {/* Pilihan respons petugas (besar & di tengah) */}
       {activeDialogueOpen && currentDialogueNode && (
         <DialoguePanel
           riderName={active.riderName}
@@ -820,7 +805,6 @@ export default function InspectionEnvironment() {
         />
       )}
 
-      {/* Kontrol interaksi STNK 3D di tangan kiri (Tahap 4: balik, lihat dekat, perbesar) */}
       {playing && active && !feedback && !showStnkModal && !decisionModal && !activeDialogueOpen && activeStnkStatus === 'held' && (
         stnkInspect3D.zoom === 0 ? (
           <div className="pointer-events-auto absolute bottom-28 left-4 z-20 flex items-center gap-2 rounded-xl border border-amber-400/50 bg-slate-900/90 px-3 py-2 text-xs text-slate-100 shadow-xl backdrop-blur-sm">
@@ -892,8 +876,6 @@ export default function InspectionEnvironment() {
           </>
         )
       )}
-
-      {/* Rider speech bubble (tetap di dekat kepala pengendara) */}
       {!showStnkModal && (bubble || (activeDialogueOpen && currentDialogueNode)) && (() => {
         const text = bubble ? bubble.text : currentDialogueNode.npcLine.text
         const shown = bubble ? bubble.shown : text.length
@@ -910,8 +892,6 @@ export default function InspectionEnvironment() {
           </div>
         )
       })()}
-
-      {/* STNK viewer */}
       {showStnkModal && (
         <StnkDocumentModal
           vehicle={active}

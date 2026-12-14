@@ -19,11 +19,6 @@ function makeCanvasTexture(registry, width, height, drawFn, options = {}) {
   registry.push(texture)
   return texture
 }
-
-/**
- * Generates shared procedural textures for 3D motorcycle models (tires, leather seat,
- * carbon heatshield, headlights, taillights, gauge cluster, and placeholder plates).
- */
 export function createVehicleTextures() {
   const registry = []
 
@@ -43,7 +38,6 @@ export function createVehicleTextures() {
         ctx.lineTo(w, y)
         ctx.stroke()
       }
-      // Center rib groove
       ctx.fillStyle = '#101216'
       ctx.fillRect(w * 0.48, 0, w * 0.04, h)
     },
@@ -64,7 +58,6 @@ export function createVehicleTextures() {
           ctx.fillRect(x, y, 4, 4)
         }
       }
-      // Subtle stitching lines along the seat edge
       ctx.strokeStyle = '#525864'
       ctx.lineWidth = 2
       ctx.setLineDash([6, 6])
@@ -141,7 +134,6 @@ export function createVehicleTextures() {
     ctx.fillText('00 km/h', w / 2, h / 2)
   })
 
-  // Generic placeholder license plate texture (strictly visual mesh texture, no STNK system)
   const plateMap = makeCanvasTexture(registry, 256, 128, (ctx, w, h) => {
     ctx.fillStyle = '#14171c'
     ctx.fillRect(0, 0, w, h)

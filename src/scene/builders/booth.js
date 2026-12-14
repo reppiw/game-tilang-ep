@@ -1,10 +1,4 @@
 import * as THREE from 'three'
-
-/**
- * Builds the inspection canopy (over the bay at X = +0.5, Z = -2.0), the officer guard booth
- * (Pos Petugas at X = 0.0, Z = -7.1) with a wide 3-panel aluminum sliding glass window,
- * the foreground inspection desk, and the officer computer positioned on the bottom-left.
- */
 export function buildCheckpointBooth(textures) {
   const group = new THREE.Group()
   group.name = 'CheckpointBoothAndCanopy'
@@ -54,10 +48,6 @@ export function buildCheckpointBooth(textures) {
     transparent: true,
     opacity: 0.38,
   })
-
-  // =========================================================================
-  // 1. OVERHEAD INSPECTION CANOPY (X = +0.5, Z = -2.0, high & wide so view stays clear)
-  // =========================================================================
   const canopy = new THREE.Group()
   canopy.position.set(0.5, 0, -2.0)
 
@@ -140,17 +130,12 @@ export function buildCheckpointBooth(textures) {
   canopy.add(bayLight)
 
   group.add(canopy)
-
-  // =========================================================================
-  // 2. POS PETUGAS (Centered at X = 0.0, Z = -7.1, facing +Z inspection bay)
-  // =========================================================================
   const booth = new THREE.Group()
   booth.position.set(0, 0.22, -7.1)
 
   const bw = 5.8
   const bd = 3.6
 
-  // Raised floor plinth
   const plinth = new THREE.Mesh(
     new THREE.BoxGeometry(bw + 0.3, 0.16, bd + 0.3),
     new THREE.MeshStandardMaterial({ color: '#7a8086', roughness: 0.85 }),
@@ -160,7 +145,6 @@ export function buildCheckpointBooth(textures) {
   plinth.receiveShadow = true
   booth.add(plinth)
 
-  // Interior tiled floor
   const floor = new THREE.Mesh(
     new THREE.BoxGeometry(bw - 0.18, 0.04, bd - 0.18),
     new THREE.MeshStandardMaterial({ color: '#d8d2c5', roughness: 0.68 }),
@@ -169,14 +153,12 @@ export function buildCheckpointBooth(textures) {
   floor.receiveShadow = true
   booth.add(floor)
 
-  // Back wall (-Z, behind officer)
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(bw, 2.55, 0.18), plasterMat)
   backWall.position.set(0, 1.44, -bd / 2 + 0.09)
   backWall.castShadow = true
   backWall.receiveShadow = true
   booth.add(backWall)
 
-  // Left interior wall (-X, corrugated / paneled look matching reference left wall!)
   const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.55, bd), plasterMat)
   leftWall.position.set(-bw / 2 + 0.09, 1.44, 0)
   leftWall.castShadow = true
@@ -190,7 +172,6 @@ export function buildCheckpointBooth(textures) {
   leftCorrugatedPanel.position.set(-bw / 2 + 0.2, 1.38, 0)
   booth.add(leftCorrugatedPanel)
 
-  // Right wall (+X): entrance door + side glass
   const rightBackPillar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.55, 0.28), plasterMat)
   rightBackPillar.position.set(bw / 2 - 0.09, 1.44, -bd / 2 + 0.14)
   rightBackPillar.castShadow = true
@@ -220,14 +201,12 @@ export function buildCheckpointBooth(textures) {
   rightFrontGlass.position.set(bw / 2 - 0.09, 1.56, 0.82)
   booth.add(rightFrontGlass)
 
-  // Front wall (+Z, Z_local = +1.70 -> world Z = -5.40): Large 3-panel aluminum window!
   const frontLowerWall = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.82, 0.2), navySteelMat)
   frontLowerWall.position.set(0, 0.57, bd / 2 - 0.1)
   frontLowerWall.castShadow = true
   frontLowerWall.receiveShadow = true
   booth.add(frontLowerWall)
 
-  // Clean aluminum bottom & top window tracks
   const windowBottomTrack = new THREE.Mesh(new THREE.BoxGeometry(bw - 0.36, 0.055, 0.14), aluminumMat)
   windowBottomTrack.position.set(0, 0.84, bd / 2 - 0.1)
   booth.add(windowBottomTrack)
@@ -236,13 +215,11 @@ export function buildCheckpointBooth(textures) {
   windowTopTrack.position.set(0, 2.08, bd / 2 - 0.1)
   booth.add(windowTopTrack)
 
-  // Front header above window
   const frontHeader = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.58, 0.22), plasterMat)
   frontHeader.position.set(0, 2.4, bd / 2 - 0.1)
   frontHeader.castShadow = true
   booth.add(frontHeader)
 
-  // Slim aluminum vertical mullions framing 3 large window panes (center wide open for bike!)
   for (const mx of [-bw / 2 + 0.14, -0.45, 1.18, bw / 2 - 0.14]) {
     const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.065, 1.24, 0.08), aluminumMat)
     mullion.position.set(mx, 1.46, bd / 2 - 0.1)
@@ -250,24 +227,19 @@ export function buildCheckpointBooth(textures) {
     booth.add(mullion)
   }
 
-  // Sliding window handle latch on right-center mullion
   const windowLatch = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.06), darkMetalMat)
   windowLatch.position.set(1.14, 1.44, bd / 2 - 0.15)
   booth.add(windowLatch)
-
-  // Panoramic window glass sheet across the 3 panels
   const frontWindowGlass = new THREE.Mesh(new THREE.BoxGeometry(bw - 0.4, 1.2, 0.02), glassMat)
   frontWindowGlass.position.set(0, 1.46, bd / 2 - 0.1)
   booth.add(frontWindowGlass)
 
-  // Exterior service counter ledge outside the window
   const serviceLedge = new THREE.Mesh(new THREE.BoxGeometry(bw - 0.4, 0.06, 0.34), woodMat)
   serviceLedge.position.set(0, 0.82, bd / 2 + 0.08)
   serviceLedge.castShadow = true
   serviceLedge.receiveShadow = true
   booth.add(serviceLedge)
 
-  // Roof structure with overhanging awning eave framing top edge of view
   const roofFascia = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.9, 0.28, bd + 1.15), navySteelMat)
   roofFascia.position.set(0, 2.86, 0.2)
   roofFascia.castShadow = true
@@ -281,7 +253,6 @@ export function buildCheckpointBooth(textures) {
   roofSlope.receiveShadow = true
   booth.add(roofSlope)
 
-  // Front booth awning skirt (subtle overhanging shade visible near top-left edge)
   const frontAwning = new THREE.Mesh(
     new THREE.BoxGeometry(3.8, 0.08, 0.95),
     new THREE.MeshStandardMaterial({ color: '#d6c59f', roughness: 0.78 }),
@@ -291,7 +262,6 @@ export function buildCheckpointBooth(textures) {
   frontAwning.castShadow = true
   booth.add(frontAwning)
 
-  // "POS PEMERIKSAAN" signboard mounted on exterior roof fascia
   const boothSign = new THREE.Mesh(
     new THREE.PlaneGeometry(4.5, 0.72),
     new THREE.MeshStandardMaterial({
@@ -304,7 +274,6 @@ export function buildCheckpointBooth(textures) {
   boothSign.position.set(0, 3.04, bd / 2 + 0.88)
   booth.add(boothSign)
 
-  // Warning strobe beacon on right roof corner
   const beaconBase = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.12, 12), darkMetalMat)
   beaconBase.position.set(bw / 2 - 0.15, 3.22, bd / 2 + 0.2)
   booth.add(beaconBase)
@@ -319,11 +288,7 @@ export function buildCheckpointBooth(textures) {
   beaconDome.position.set(bw / 2 - 0.15, 3.36, bd / 2 + 0.2)
   booth.add(beaconDome)
 
-  // =========================================================================
-  // 3. MEJA PEMERIKSAAN & KOMPUTER PETUGAS (Foreground bottom edge of Officer POV)
-  // =========================================================================
   const desk = new THREE.Group()
-  // Desk sits flush under front windowsill (world Z = -5.92, deskTop world Y = 1.03)
   desk.position.set(0, 0.19, 1.18)
 
   const deskTop = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.06, 0.96), woodMat)
@@ -349,12 +314,9 @@ export function buildCheckpointBooth(textures) {
     leg.position.set(lx, 0.3, lz)
     desk.add(leg)
   }
-
-  // Officer Computer on the LEFT side of the desk (matches reference photo bottom-left!)
   const computer = new THREE.Group()
   computer.position.set(-0.58, 0.64, 0.05)
-  computer.rotation.y = Math.PI - 0.26 // Screen faces seated officer inside booth!
-
+  computer.rotation.y = Math.PI - 0.26
   const monBase = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.025, 0.2), darkMetalMat)
   monBase.position.set(0, 0.012, 0)
   computer.add(monBase)
@@ -381,7 +343,6 @@ export function buildCheckpointBooth(textures) {
   monScreen.position.set(0, 0.29, 0.028)
   computer.add(monScreen)
 
-  // Keyboard & Mouse in front of monitor (on officer side)
   const keyboard = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.02, 0.15), darkMetalMat)
   keyboard.position.set(0.05, 0.01, 0.22)
   computer.add(keyboard)
@@ -397,7 +358,6 @@ export function buildCheckpointBooth(textures) {
   mouse.position.set(-0.28, 0.016, 0.22)
   computer.add(mouse)
 
-  // PC Tower tucked on far-left edge of desk
   const pcTower = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.44, 0.44), darkMetalMat)
   pcTower.position.set(0.55, 0.22, -0.02)
   pcTower.castShadow = true
@@ -405,8 +365,6 @@ export function buildCheckpointBooth(textures) {
 
   desk.add(computer)
 
-  // Low foreground inspection props on bottom-center & bottom-right of desk (never blocking bike!)
-  // Decorative paper sheets & clipboard
   const sheet1 = new THREE.Mesh(
     new THREE.BoxGeometry(0.3, 0.012, 0.36),
     new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.85 }),
@@ -431,7 +389,6 @@ export function buildCheckpointBooth(textures) {
   folder.rotation.y = 0.08
   desk.add(folder)
 
-  // Handheld radio / mic & pen lying flat on desk edge
   const radioBody = new THREE.Mesh(
     new THREE.CylinderGeometry(0.028, 0.024, 0.19, 10),
     new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.45 }),
@@ -452,7 +409,6 @@ export function buildCheckpointBooth(textures) {
 
   booth.add(desk)
 
-  // Officer chair inside booth (behind officer POV)
   const chair = new THREE.Group()
   chair.position.set(-0.15, 0.19, -0.75)
 
@@ -471,12 +427,9 @@ export function buildCheckpointBooth(textures) {
 
   booth.add(chair)
 
-  // Warm interior ceiling light inside booth
   const boothLight = new THREE.PointLight('#fff0c9', 5.5, 9.0, 1.5)
   boothLight.position.set(0, 2.38, 0.15)
   booth.add(boothLight)
-
-  // Outdoor inspection podium to the right of the booth
   const outdoorDesk = new THREE.Group()
   outdoorDesk.position.set(3.85, 0.22, -4.65)
 

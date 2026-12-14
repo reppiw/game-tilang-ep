@@ -5,7 +5,7 @@ export const SHIFT_SIZE = 8
 const POINTS = {
   correct: 100,
   wrong: -75,
-  wrongDangerous: -150, // meloloskan kasus berisiko tinggi
+  wrongDangerous: -150,
   flagHit: 25,
   flagMiss: -15,
   falseFlag: -15,
@@ -20,13 +20,6 @@ const POINTS = {
 const fieldLabel = (key) => STNK_FIELDS.find((f) => f.key === key)?.label ?? key
 const findingLabel = (key) => INSPECTION_FINDINGS.find((f) => f.key === key)?.label ?? key
 
-/**
- * Menilai satu keputusan petugas berdasarkan:
- * - Ketepatan keputusan
- * - Temuan yang berhasil diidentifikasi vs terlewat / salah tandai
- * - Ketelitian pemeriksaan STNK & pencocokan database
- * - Kelengkapan langkah pemeriksaan (buka STNK, cek database, cek mesin, inspeksi fisik >= 2 sisi)
- */
 export function judgeDecision({
   action,
   stnk,
@@ -67,7 +60,6 @@ export function judgeDecision({
   let points = 0
   const breakdown = []
 
-  // 1. Ketepatan keputusan
   if (correct) {
     points += POINTS.correct
     breakdown.push(['Ketepatan keputusan', POINTS.correct])
@@ -82,28 +74,24 @@ export function judgeDecision({
     breakdown.push([loss === POINTS.wrongDangerous ? 'Meloloskan kasus berisiko tinggi' : 'Keputusan tidak tepat', loss])
   }
 
-  // 2. Temuan berhasil diidentifikasi
   if (totalHits > 0) {
     const v = totalHits * POINTS.flagHit
     points += v
     breakdown.push([`Temuan teridentifikasi (${totalHits})`, v])
   }
 
-  // 3. Temuan terlewat
   if (totalMissed > 0) {
     const v = Math.max(totalMissed * POINTS.flagMiss, -45)
     points += v
     breakdown.push([`Temuan terlewat (${totalMissed})`, v])
   }
 
-  // 4. Kesalahan identifikasi (salah tandai)
   if (totalFalseFlags > 0) {
     const v = Math.max(totalFalseFlags * POINTS.falseFlag, -45)
     points += v
     breakdown.push([`Kesalahan identifikasi (${totalFalseFlags})`, v])
   }
 
-  // 5. Ketelitian pemeriksaan & pencocokan data
   const thorough = Boolean(inspection.stnkOpened) && markedTotal >= 3 && totalFalseFlags === 0
   if (thorough) {
     points += POINTS.stnkThorough
@@ -114,7 +102,6 @@ export function judgeDecision({
     breakdown.push(['Pencocokan data database', POINTS.dbMatch])
   }
 
-  // 6. Kelengkapan pemeriksaan
   if (stepsCompleted === steps.length) {
     points += POINTS.completenessFull
     breakdown.push(['Kelengkapan pemeriksaan (100%)', POINTS.completenessFull])
@@ -162,10 +149,6 @@ export function gradeFor(correctCount, total, avgCompleteness = 100) {
   }
   return { title: 'Perlu Pembinaan', note: 'Banyak ketidaksesuaian terlewat. Tinjau ulang STNK, database, dan fisik motor.' }
 }
-
-/**
- * Menghasilkan laporan kinerja harian petugas dari seluruh kendaraan yang diperiksa dalam satu shift.
- */
 export function summarizeShiftPerformance(game) {
   const log = game?.log ?? []
   const totalInspected = game?.decided ?? log.length

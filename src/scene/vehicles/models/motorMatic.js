@@ -6,11 +6,6 @@ import {
   createWheelAssembly,
   tagSelectablePart,
 } from '../vehicleParts'
-
-/**
- * Builds a 3D Motor Matic (Scooter) placeholder model with selectable component groups.
- * Facing +X, ground plane at Y = 0.
- */
 export function createMotorMatic(textures, options = {}) {
   const root = new THREE.Group()
   root.name = 'vehicle_matic'
@@ -29,7 +24,6 @@ export function createMotorMatic(textures, options = {}) {
 
   const parts = {}
 
-  // 1. Wheels (small 12"-style thick scooter tires)
   const wheelR = 0.25
   const frontWheel = createWheelAssembly({
     outerRadius: wheelR,
@@ -62,10 +56,8 @@ export function createMotorMatic(textures, options = {}) {
   root.add(rearWheel)
   parts.rear_wheel = rearWheel
 
-  // 2. Body, Step-through Floorboard, Front Leg-Shield & Rear Fairing
   const body = new THREE.Group()
 
-  // Step-through flat floorboard
   const floorboard = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.44), trimMat)
   floorboard.position.set(0.02, 0.24, 0)
   body.add(floorboard)
@@ -74,7 +66,6 @@ export function createMotorMatic(textures, options = {}) {
   floorSideTrim.position.set(0.02, 0.21, 0)
   body.add(floorSideTrim)
 
-  // Front leg-shield & sloped apron
   const frontApron = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.64, 0.4), paintMat)
   frontApron.position.set(0.52, 0.62, 0)
   frontApron.rotation.z = 0.28
@@ -85,7 +76,6 @@ export function createMotorMatic(textures, options = {}) {
   innerShield.rotation.z = 0.28
   body.add(innerShield)
 
-  // Front forks & front fender
   for (const fz of [-0.095, 0.095]) {
     const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.022, 0.42, 10), shared.chromeMat)
     fork.position.set(0.6, 0.42, fz)
@@ -98,7 +88,6 @@ export function createMotorMatic(textures, options = {}) {
   frontFender.rotation.z = -0.18
   body.add(frontFender)
 
-  // Bulbous rear scooter body panels
   const rearLowerBody = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.32, 0.46), paintMat)
   rearLowerBody.position.set(-0.46, 0.56, 0)
   rearLowerBody.rotation.z = -0.12
@@ -108,14 +97,12 @@ export function createMotorMatic(textures, options = {}) {
   rearUnderTray.position.set(-0.45, 0.42, 0)
   body.add(rearUnderTray)
 
-  // Rear grab rail (behel)
   const grabRail = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 8, 16, Math.PI), shared.chromeMat)
   grabRail.rotation.x = Math.PI / 2
   grabRail.rotation.z = Math.PI / 2
   grabRail.position.set(-0.84, 0.78, 0)
   body.add(grabRail)
 
-  // Rear mudguard & side kickstand
   const rearFender = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.32, 0.18), trimMat)
   rearFender.position.set(-0.86, 0.44, 0)
   rearFender.rotation.z = -0.45
@@ -131,7 +118,6 @@ export function createMotorMatic(textures, options = {}) {
   root.add(body)
   parts.body = body
 
-  // 3. Seat (Wide stepped scooter seat)
   const seat = new THREE.Group()
   const seatMain = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.12, 0.34), shared.seatMat)
   seatMain.position.set(-0.38, 0.77, 0)
@@ -145,8 +131,6 @@ export function createMotorMatic(textures, options = {}) {
   tagSelectablePart(seat, 'seat', 'Jok Motor')
   root.add(seat)
   parts.seat = seat
-
-  // 4. Handlebar & Scooter Cowl
   const handlebar = new THREE.Group()
   const stemCowl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.28), paintMat)
   stemCowl.position.set(0.36, 0.96, 0)
@@ -175,7 +159,6 @@ export function createMotorMatic(textures, options = {}) {
   root.add(handlebar)
   parts.handlebar = handlebar
 
-  // 5. Mirrors (Spion)
   const mirrors = new THREE.Group()
   for (const side of [-1, 1]) {
     const m = createMirrorAssembly({
@@ -193,7 +176,6 @@ export function createMotorMatic(textures, options = {}) {
   root.add(mirrors)
   parts.mirrors = mirrors
 
-  // 6. Headlight & Front Blinkers (integrated in front apron)
   const headlight = new THREE.Group()
   const hlBezel = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.26), trimMat)
   hlBezel.position.set(0.61, 0.67, 0)
@@ -216,7 +198,6 @@ export function createMotorMatic(textures, options = {}) {
   root.add(headlight)
   parts.headlight = headlight
 
-  // 7. Taillight & Rear Blinkers
   const taillight = new THREE.Group()
   const tlLens = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.11, 0.22), shared.taillightMat)
   tlLens.position.set(-0.88, 0.64, 0)
@@ -232,7 +213,6 @@ export function createMotorMatic(textures, options = {}) {
   root.add(taillight)
   parts.taillight = taillight
 
-  // 8. Engine & CVT Crankcase (Left side CVT box + airbox + rear shock)
   const engine = new THREE.Group()
   const cvtCase = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.18, 0.14), shared.alloyMat)
   cvtCase.position.set(-0.4, 0.28, -0.14)
@@ -251,7 +231,6 @@ export function createMotorMatic(textures, options = {}) {
   root.add(engine)
   parts.engine = engine
 
-  // 9. Exhaust / Muffler (Right side bulky scooter muffler + heat shield)
   const exhaust = new THREE.Group()
   const headerPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.42, 10), shared.darkMetalMat)
   headerPipe.rotation.z = Math.PI / 2
@@ -272,7 +251,6 @@ export function createMotorMatic(textures, options = {}) {
   root.add(exhaust)
   parts.exhaust = exhaust
 
-  // 10. Front & Rear License Plates
   const plateFront = createLicensePlate(textures.plateMap, 0.22, 0.1)
   plateFront.position.set(0.67, 0.56, 0)
   plateFront.rotation.z = 0.22

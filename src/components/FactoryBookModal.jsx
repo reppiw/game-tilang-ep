@@ -3,7 +3,6 @@ import { FACTORY_BOOK } from '../game/factoryBook'
 import { audio } from '../audio/audioManager'
 import CloseButton from './CloseButton'
 
-/** Buku data pabrik. Bisa digeser supaya bisa dibandingkan dengan STNK. */
 export default function FactoryBookModal({ page, onPageChange, onClose }) {
   const [pos, setPos] = useState({ x: 16, y: Math.max(16, window.innerHeight - 460) })
   const drag = useRef(null)
@@ -19,7 +18,7 @@ export default function FactoryBookModal({ page, onPageChange, onClose }) {
   useEffect(() => {
     const onKey = (e) => {
       if (!['ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key)) return
-      e.stopPropagation() // jangan ikut menutup STNK atau memutar motor
+      e.stopPropagation()
       if (e.key === 'Escape') onClose()
       else flip(e.key === 'ArrowLeft' ? -1 : 1)
     }

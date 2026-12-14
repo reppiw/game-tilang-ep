@@ -16,12 +16,6 @@ const BUILDERS = {
   sport: createMotorSport,
   naked: createMotorNaked,
 }
-
-/**
- * Factory that creates a distinct 3D motorcycle model for the requested category.
- * Returns { group, category, label, parts, getSelectableParts() } where every
- * inspectable sub-assembly is tagged with userData.partId, partLabel, and selectable=true.
- */
 export function createMotorcycleModel(category, textures, options = {}) {
   const builder = BUILDERS[category]
   if (!builder) {

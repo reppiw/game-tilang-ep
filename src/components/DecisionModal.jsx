@@ -25,11 +25,6 @@ const CHOICE_STYLE = {
   },
 }
 
-/**
- * Panel Keputusan Petugas (Tahap 9):
- * Menampilkan kembali STNK, hasil pencarian database, hasil inspeksi fisik,
- * dan catatan temuan sebelum petugas menetapkan satu dari tiga keputusan.
- */
 export default function DecisionModal({
   vehicle,
   initialAction = null,
@@ -68,7 +63,6 @@ export default function DecisionModal({
         className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 bg-slate-950/60 px-5 py-3">
           <div>
             <p className="text-[10px] font-bold tracking-[0.2em] text-amber-400 uppercase">
@@ -86,7 +80,6 @@ export default function DecisionModal({
           </div>
         </div>
 
-        {/* Review Tabs */}
         <div className="flex flex-wrap gap-1 border-b border-slate-800 bg-slate-900/90 px-5 pt-2.5">
           {TABS.map((tab) => {
             const active = activeTab === tab.id
@@ -118,7 +111,6 @@ export default function DecisionModal({
           })}
         </div>
 
-        {/* Tab Body */}
         <div className="flex-1 overflow-y-auto p-5">
           {activeTab === 'stnk' && (
             <div className="space-y-3">
@@ -330,7 +322,6 @@ export default function DecisionModal({
           )}
         </div>
 
-        {/* Decision Selection & Confirm */}
         <div className="border-t border-slate-700/80 bg-slate-950/80 px-5 py-4">
           <p className="mb-2 text-[11px] font-bold tracking-wider text-slate-300 uppercase">
             Pilih Keputusan Akhir Pemeriksaan:

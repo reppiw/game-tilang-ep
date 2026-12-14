@@ -23,7 +23,6 @@ const BAY_STOP_POS = new THREE.Vector3(0.55, BAY_FLOOR_Y, -2.0)
 const SPAWN_POS = new THREE.Vector3(-19.5, BAY_FLOOR_Y, 1.35)
 const QUEUE_HEAD_X = -6.0
 const QUEUE_LANE_Z = 1.3
-// Where the rider stands after climbing off, facing the officer in the booth
 const RIDER_STAND_POS = new THREE.Vector3(1.45, 0, -3.5)
 const OFFICER_LOOK_AT = { x: 0, z: -7.25 }
 
@@ -49,10 +48,6 @@ function disposeSubtree(root, customPlateTexture = null) {
   })
   customPlateTexture?.dispose()
 }
-
-/**
- * Generates a per-vehicle license plate texture matching its assigned identity.
- */
 function createVehiclePlateTexture(plateText) {
   const canvas = document.createElement('canvas')
   canvas.width = 256
@@ -92,11 +87,6 @@ function applyPlateTextureToVehicle(parts, plateTexture) {
     })
   }
 }
-
-/**
- * Manages vehicle spawning, arrival paths, queue waiting slots, bay stop state,
- * 4-side inspection rotation, and departure transitions.
- */
 export class VehicleQueueManager {
   constructor(vehicleLayer, vehicleTextures, options = {}) {
     this.vehicleLayer = vehicleLayer
@@ -112,10 +102,6 @@ export class VehicleQueueManager {
     this.shiftMods = {}
     this.lastEmitKey = ''
   }
-
-  /**
-   * Computes world position for a given queue index (0 = front of queue).
-   */
   getQueueSlotPosition(slotIndex) {
     return new THREE.Vector3(
       QUEUE_HEAD_X - slotIndex * this.queueSpacing,
@@ -123,10 +109,6 @@ export class VehicleQueueManager {
       QUEUE_LANE_Z,
     )
   }
-
-  /**
-   * Builds smooth waypoints from a vehicle's current position into the inspection bay.
-   */
   buildBayEntryWaypoints(fromPos) {
     const waypoints = []
     if (fromPos.z > 0.2) {
@@ -137,10 +119,6 @@ export class VehicleQueueManager {
     waypoints.push(BAY_STOP_POS.clone())
     return waypoints
   }
-
-  /**
-   * Builds smooth waypoints from the inspection bay out onto the exit lane.
-   */
   buildExitWaypoints() {
     return [
       new THREE.Vector3(4.5, BAY_FLOOR_Y, -2.0),
@@ -149,10 +127,6 @@ export class VehicleQueueManager {
       new THREE.Vector3(23.5, BAY_FLOOR_Y, 1.35),
     ]
   }
-
-  /**
-   * Spawns a new trial motorcycle at the arrival lane and assigns it to bay or queue.
-   */
   enqueueVehicle(category = null, startXOffset = 0) {
     const catId = category ?? VEHICLE_CATEGORIES[this.categoryCursor % VEHICLE_CATEGORIES.length].id
     const spawnIndex = this.categoryCursor
@@ -188,8 +162,8 @@ export class VehicleQueueManager {
       model,
       rider,
       wheelRadius: WHEEL_RADIUS_BY_CATEGORY[model.category] ?? 0.28,
-      status: 'approaching', // approaching | waiting | inspecting | completed
-      phase: 'to_queue', // to_bay | to_queue | exiting
+      status: 'approaching',
+      phase: 'to_queue',
       queueSlot: -1,
       waypoints: [],
       speed: 3.4,
@@ -230,16 +204,12 @@ export class VehicleQueueManager {
       vehicle.waypoints = [this.getQueueSlotPosition(queuedCount)]
     }
   }
-
-  /**
-   * Populates the initial trial queue (4 vehicles across all 4 categories).
-   */
   resetTrialQueue() {
     this.clearAll()
     this.categoryCursor = 0
     this.categorySpawnCounts = {}
     this.shiftMods = planShiftMods()
-    this.enqueueVehicle('matic', -9.0) // First vehicle already partway down approach road
+    this.enqueueVehicle('matic', -9.0)
     this.enqueueVehicle('bebek', -3.5)
     this.enqueueVehicle('sport', 1.0)
     this.enqueueVehicle('naked', 5.5)
@@ -256,10 +226,6 @@ export class VehicleQueueManager {
     this.vehicles = []
     this.nextId = 1
   }
-
-  /**
-   * Adjusts queue spacing dynamically and updates waiting vehicle positions smoothly.
-   */
   setQueueSpacing(spacing) {
     this.queueSpacing = THREE.MathUtils.clamp(spacing, 2.4, 4.6)
     this.repositionWaitingQueue()
@@ -278,17 +244,9 @@ export class VehicleQueueManager {
       }
     })
   }
-
-  /**
-   * Returns the motorcycle currently stopped in the bay (inspecting), if any.
-   */
   getInspectingVehicle() {
     return this.vehicles.find((v) => v.status === 'inspecting') ?? null
   }
-
-  /**
-   * Rotates the inspecting vehicle across the 4 inspection sides (-1 left, +1 right).
-   */
   rotateInspectSide(delta) {
     const current = this.getInspectingVehicle()
     if (!current) return null
@@ -307,15 +265,12 @@ export class VehicleQueueManager {
     this.emitState(true)
   }
 
-  /**
-   * Marks the inspecting vehicle as completed so it leaves the bay, and triggers the next
-   * waiting vehicle in the queue once the bay is clear.
-   */
+  
   completeCurrentAndCallNext() {
     const current = this.getInspectingVehicle()
     if (!current) return false
 
-    // The rider climbs back on first; the motorcycle leaves once they are seated (see update()).
+   
     current.status = 'completed'
     current.phase = 'remounting'
     current.waypoints = []
@@ -350,19 +305,11 @@ export class VehicleQueueManager {
     this.repositionWaitingQueue()
     this.emitState(true)
   }
-
-  /**
-   * Returns true if an exiting completed vehicle is currently passing through the boom gate.
-   */
   isExitGateOpenNeeded() {
     return this.vehicles.some(
       (v) => v.status === 'completed' && v.model.group.position.x > 1.2 && v.model.group.position.x < 7.2,
     )
   }
-
-  /**
-   * Advances all vehicles frame-by-frame (movement, turning, lean, wheel rotation, cleanup).
-   */
   update(dt) {
     const clampedDt = Math.min(dt, 0.05)
     let stateDirty = false
@@ -373,7 +320,6 @@ export class VehicleQueueManager {
       const parts = v.model.parts
 
       if (v.waypoints.length > 0) {
-        // Calculate total remaining distance for smooth braking
         let remainingDist = group.position.distanceTo(v.waypoints[0])
         for (let i = 0; i < v.waypoints.length - 1; i += 1) {
           remainingDist += v.waypoints[i].distanceTo(v.waypoints[i + 1])
@@ -407,7 +353,6 @@ export class VehicleQueueManager {
           movedDist += step
           moveBudget -= step
 
-          // Smooth heading toward movement vector + subtle turn lean
           const moveYaw = Math.atan2(-dir.z, dir.x)
           const yawDiff = normalizeAngle(moveYaw - group.rotation.y)
           group.rotation.y = lerpAngle(group.rotation.y, moveYaw, Math.min(1, 7.5 * clampedDt))
@@ -420,14 +365,12 @@ export class VehicleQueueManager {
           }
         }
 
-        // Spin both wheels proportionally to traveled distance
         if (movedDist > 0) {
           const spinAngle = movedDist / v.wheelRadius
           if (parts.front_wheel) parts.front_wheel.rotation.z -= spinAngle
           if (parts.rear_wheel) parts.rear_wheel.rotation.z -= spinAngle
         }
 
-        // Handle arrival at destination
         if (v.waypoints.length === 0) {
           v.speed = 0
           if (v.phase === 'to_bay') {
@@ -447,7 +390,6 @@ export class VehicleQueueManager {
           }
         }
       } else {
-        // Stationary pose: smoothly align to targetYaw (for 4-side inspection or queue alignment)
         group.rotation.y = lerpAngle(group.rotation.y, v.targetYaw, Math.min(1, 7.0 * clampedDt))
         group.rotation.x += (0 - group.rotation.x) * Math.min(1, 8.0 * clampedDt)
       }
@@ -459,7 +401,6 @@ export class VehicleQueueManager {
         stateDirty = true
       })
 
-      // Rider seated again after an inspection: now the motorcycle may leave
       if (v.phase === 'remounting' && v.rider.isRiding()) {
         v.phase = 'exiting'
         v.waypoints = this.buildExitWaypoints()
@@ -479,32 +420,23 @@ export class VehicleQueueManager {
       this.vehicles = this.vehicles.filter((v) => !toRemove.includes(v))
     }
 
-    // Dispatch next waiting vehicle as soon as an exiting motorcycle clears the bay
     this.tryDispatchNextWaiting()
 
     if (stateDirty) {
       this.emitState(true)
     }
   }
-
-  /** Rider talking state (mouth + hand gesture) for the vehicle being inspected. */
   setActiveRiderSpeaking(speaking) {
     this.getInspectingVehicle()?.rider.setSpeaking(speaking)
   }
-
-  /** Rider document handoff animation pose ('none' | 'taking' | 'extending'). */
   setActiveRiderDocumentAction(action) {
     this.getInspectingVehicle()?.rider.setDocumentAction(action)
   }
-
-  /** World position of active rider's right hand (used for 3D STNK attachment). */
   getActiveRiderRightHand(out) {
     const v = this.getInspectingVehicle()
     if (!v) return null
     return v.rider.getRightHandWorld(out)
   }
-
-  /** World position above the active rider's head (for the speech bubble). */
   getActiveRiderHead(out) {
     const v = this.getInspectingVehicle()
     if (!v) return null

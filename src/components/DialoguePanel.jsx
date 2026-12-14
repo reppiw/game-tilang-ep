@@ -1,9 +1,5 @@
 import CloseButton from './CloseButton'
 
-/**
- * Panel pilihan respons petugas (besar & di tengah) saat berdialog dengan pengendara.
- * Teks ucapan NPC tetap tampil pada speech bubble di dekat kepala pengendara.
- */
 export default function DialoguePanel({
   riderName,
   vehicleId,

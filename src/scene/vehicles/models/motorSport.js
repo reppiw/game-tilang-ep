@@ -6,11 +6,6 @@ import {
   createWheelAssembly,
   tagSelectablePart,
 } from '../vehicleParts'
-
-/**
- * Builds a 3D Motor Sport (Full-Fairing Supersport) placeholder model with selectable component groups.
- * Facing +X, ground plane at Y = 0.
- */
 export function createMotorSport(textures, options = {}) {
   const root = new THREE.Group()
   root.name = 'vehicle_sport'
@@ -41,7 +36,6 @@ export function createMotorSport(textures, options = {}) {
 
   const parts = {}
 
-  // 1. Wide 17" Sport Y-Spoke Wheels
   const wheelR = 0.31
   const frontWheel = createWheelAssembly({
     outerRadius: wheelR,
@@ -77,10 +71,8 @@ export function createMotorSport(textures, options = {}) {
   root.add(rearWheel)
   parts.rear_wheel = rearWheel
 
-  // 2. Full Aerodynamic Fairing, Fuel Tank, Gold USD Forks, Swingarm & Sharp Tail Cowl
   const body = new THREE.Group()
 
-  // Sculpted tall fuel tank
   const fuelTank = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.34), paintMat)
   fuelTank.position.set(0.14, 0.84, 0)
   fuelTank.rotation.z = -0.14
@@ -90,26 +82,22 @@ export function createMotorSport(textures, options = {}) {
   tankCap.position.set(0.16, 0.96, 0)
   body.add(tankCap)
 
-  // Aggressive aerodynamic front nose fairing
   const frontNose = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.32, 0.38), paintMat)
   frontNose.position.set(0.56, 0.84, 0)
   frontNose.rotation.z = -0.34
   body.add(frontNose)
 
-  // Tinted sport windscreen (visor)
   const windscreen = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 0.28), visorMat)
   windscreen.position.set(0.52, 1.04, 0)
   windscreen.rotation.z = -0.58
   body.add(windscreen)
 
-  // Side fairing panels wrapping mid-body + dark lower belly pan
   for (const sz of [-0.17, 0.17]) {
     const sideFairing = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.44, 0.06), paintMat)
     sideFairing.position.set(0.32, 0.62, sz)
     sideFairing.rotation.z = -0.15
     body.add(sideFairing)
 
-    // Side air vent accent
     const vent = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.07), trimMat)
     vent.position.set(0.34, 0.66, sz)
     vent.rotation.z = -0.25
@@ -120,7 +108,6 @@ export function createMotorSport(textures, options = {}) {
   bellyPan.position.set(0.12, 0.29, 0)
   body.add(bellyPan)
 
-  // Gold Upside-Down (USD) front forks + sport fender
   for (const fz of [-0.095, 0.095]) {
     const upperFork = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.026, 0.36, 12), goldForkMat)
     upperFork.position.set(0.55, 0.67, fz)
@@ -138,7 +125,6 @@ export function createMotorSport(textures, options = {}) {
   frontFender.rotation.z = -0.14
   body.add(frontFender)
 
-  // Aluminum swingarm & sharp upswept tail cowl
   for (const sz of [-0.11, 0.11]) {
     const swingarm = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.04), shared.alloyMat)
     swingarm.position.set(-0.42, 0.33, sz)
@@ -151,7 +137,6 @@ export function createMotorSport(textures, options = {}) {
   tailCowl.rotation.z = -0.28
   body.add(tailCowl)
 
-  // Slim fender eliminator tail bracket
   const tailTidy = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.1), trimMat)
   tailTidy.position.set(-0.88, 0.72, 0)
   tailTidy.rotation.z = -0.45
@@ -161,7 +146,6 @@ export function createMotorSport(textures, options = {}) {
   root.add(body)
   parts.body = body
 
-  // 3. Split Two-Level Racing Seat (Jok Sport Bertingkat)
   const seat = new THREE.Group()
   const riderSeat = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.28), shared.seatMat)
   riderSeat.position.set(-0.22, 0.78, 0)
@@ -177,7 +161,6 @@ export function createMotorSport(textures, options = {}) {
   root.add(seat)
   parts.seat = seat
 
-  // 4. Low Clip-On Handlebars & Digital Dash
   const handlebar = new THREE.Group()
   const tripleClamp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.22), shared.alloyMat)
   tripleClamp.position.set(0.45, 0.92, 0)
@@ -202,7 +185,6 @@ export function createMotorSport(textures, options = {}) {
   root.add(handlebar)
   parts.handlebar = handlebar
 
-  // 5. Fairing-Mounted Sport Mirrors
   const mirrors = new THREE.Group()
   for (const side of [-1, 1]) {
     const m = createMirrorAssembly({
@@ -220,7 +202,6 @@ export function createMotorSport(textures, options = {}) {
   root.add(mirrors)
   parts.mirrors = mirrors
 
-  // 6. Sharp Twin-Eye Sport Headlights
   const headlight = new THREE.Group()
   for (const hz of [-0.095, 0.095]) {
     const eye = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.075), shared.headlightMat)
@@ -238,7 +219,6 @@ export function createMotorSport(textures, options = {}) {
   root.add(headlight)
   parts.headlight = headlight
 
-  // 7. Sharp Tail LED Taillight
   const taillight = new THREE.Group()
   const tlLens = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.17), shared.taillightMat)
   tlLens.position.set(-0.88, 0.92, 0)
@@ -254,7 +234,6 @@ export function createMotorSport(textures, options = {}) {
   root.add(taillight)
   parts.taillight = taillight
 
-  // 8. Lower Engine Block, Radiator & Rear Monoshock
   const engine = new THREE.Group()
   const engineBlock = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.26, 0.28), shared.alloyMat)
   engineBlock.position.set(0.08, 0.43, 0)
@@ -274,7 +253,6 @@ export function createMotorSport(textures, options = {}) {
   root.add(engine)
   parts.engine = engine
 
-  // 9. Angled Upswept Carbon Sport Exhaust Canister
   const exhaust = new THREE.Group()
   const midPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.45, 10), shared.chromeMat)
   midPipe.rotation.z = Math.PI / 2 - 0.22
@@ -295,7 +273,6 @@ export function createMotorSport(textures, options = {}) {
   root.add(exhaust)
   parts.exhaust = exhaust
 
-  // 10. Front & Rear License Plates
   const plateFront = createLicensePlate(textures.plateMap, 0.21, 0.095)
   plateFront.position.set(0.66, 0.94, 0)
   plateFront.rotation.z = -0.45
