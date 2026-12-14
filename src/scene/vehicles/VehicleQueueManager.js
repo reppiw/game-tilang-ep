@@ -451,7 +451,10 @@ export class VehicleQueueManager {
         group.rotation.x += (0 - group.rotation.x) * Math.min(1, 8.0 * clampedDt)
       }
 
-      v.rider.update(clampedDt, group, () => {
+      v.rider.update(clampedDt, group, (mode) => {
+        if (mode === 'standing' && v.status === 'inspecting') {
+          this.onEvent?.({ type: 'rider_standing', vehicleId: v.id, stnk: v.stnk, gender: v.stnk.gender })
+        }
         stateDirty = true
       })
 

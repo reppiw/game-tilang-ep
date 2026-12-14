@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createInspectionScene } from '../scene/createInspectionScene'
 import { INSPECT_SIDES } from '../scene/vehicles/VehicleQueueManager'
 import { ACTIONS, ACTION_ORDER, GAME_TODAY, STNK_FIELDS } from '../game/stnkData'
-import { SHIFT_SIZE, judgeDecision } from '../game/scoring'
-import { getReactionLine, getRiderLines } from '../game/riderDialog'
+import { SHIFT_SIZE, judgeDecision, summarizeShiftPerformance } from '../game/scoring'
+import { loadProgression, resetProgression, saveShiftProgression } from '../game/progression'
+import { buildOpeningDialogue, getReactionLine, getRiderLines } from '../game/riderDialog'
 import { audio } from '../audio/audioManager'
 import StnkDocumentModal from './StnkDocumentModal'
 import FactoryBookModal from './FactoryBookModal'
+import DecisionModal from './DecisionModal'
+import DialoguePanel from './DialoguePanel'
 import {
   FeedbackOverlay,
   HelpModal,
@@ -52,6 +55,13 @@ export default function InspectionEnvironment() {
   const [isFocused, setIsFocused] = useState(false)
   const [isStnkOpen, setIsStnkOpen] = useState(false)
   const [stnkMarksByVehicle, setStnkMarksByVehicle] = useState({})
+  const [findingsByVehicle, setFindingsByVehicle] = useState({})
+  const [notesByVehicle, setNotesByVehicle] = useState({})
+  const [dbCheckedByVehicle, setDbCheckedByVehicle] = useState({})
+  const [stnkOpenedByVehicle, setStnkOpenedByVehicle] = useState({})
+  const [sidesVisitedByVehicle, setSidesVisitedByVehicle] = useState({})
+  const [decisionModal, setDecisionModal] = useState(null)
+  const [progression, setProgression] = useState(loadProgression)
 
   const [phase, setPhase] = useState('start') // start | playing | result
   const [game, setGame] = useState(emptyGame)
@@ -62,6 +72,7 @@ export default function InspectionEnvironment() {
   const [bookPage, setBookPage] = useState(0)
   const [engineCheckedId, setEngineCheckedId] = useState(null)
   const [bubble, setBubble] = useState(null)
+  const [dialogue, setDialogue] = useState(null) // { vehicleId, open, nodeId }
 
   const phaseRef = useRef('start')
   const spawnedRef = useRef(SHIFT_SIZE)
@@ -70,6 +81,7 @@ export default function InspectionEnvironment() {
   const speechToken = useRef(0)
   const isStnkOpenRef = useRef(false)
   const gameRef = useRef(game)
+  const sayRef = useRef(null)
 
   useEffect(() => {
     phaseRef.current = phase
@@ -94,6 +106,12 @@ export default function InspectionEnvironment() {
         onEvent: (evt) => {
           if (phaseRef.current !== 'playing') return
           if (evt.type === 'departing') audio.playMotor(evt.vehicleId, evt.cc, { maxSeconds: 5 })
+          if (evt.type === 'rider_standing' && greetedRef.current !== evt.vehicleId) {
+            greetedRef.current = evt.vehicleId
+            const nodes = buildOpeningDialogue(evt.stnk)
+            setDialogue({ vehicleId: evt.vehicleId, open: true, nodeId: 'opening' })
+            sayRef.current?.(nodes.opening.npcLine, evt.gender)
+          }
         },
       })
       sceneApiRef.current = api
@@ -129,12 +147,12 @@ export default function InspectionEnvironment() {
   const say = useCallback(async (line, gender) => {
     speechToken.current += 1
     const token = speechToken.current
-    setBubble({ text: line.text, shown: 0 })
+    setBubble({ id: line.id, text: line.text, shown: 0 })
     sceneApiRef.current?.setRiderSpeaking(true)
     await audio.speak(line, {
       gender,
       onProgress: (shown) => {
-        if (token === speechToken.current) setBubble({ text: line.text, shown })
+        if (token === speechToken.current) setBubble({ id: line.id, text: line.text, shown })
       },
     })
     if (token !== speechToken.current) return
@@ -143,6 +161,10 @@ export default function InspectionEnvironment() {
       if (token === speechToken.current) setBubble(null)
     }, 1600)
   }, [])
+
+  useEffect(() => {
+    sayRef.current = say
+  }, [say])
 
   const stopSay = useCallback(() => {
     speechToken.current += 1
@@ -182,29 +204,41 @@ export default function InspectionEnvironment() {
   const activeId = active?.id ?? null
   const activeStanding = active?.riderMode === 'standing'
 
-  // Rider greets the officer once they have climbed off the motorcycle
-  useEffect(() => {
-    if (phase !== 'playing' || !active || !activeStanding) return
-    if (greetedRef.current === active.id) return
-    greetedRef.current = active.id
-    say(getRiderLines(active.stnk).salam, active.riderGender)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, activeId, activeStanding])
+  const handleRotateSide = useCallback((delta) => {
+    sceneApiRef.current?.rotateInspectSide(delta)
+    if (!active) return
+    const nextSide = (active.inspectSide + delta + INSPECT_SIDES.length) % INSPECT_SIDES.length
+    setSidesVisitedByVehicle((prev) => {
+      const current = prev[active.id] ?? [0]
+      if (current.includes(nextSide)) return prev
+      return { ...prev, [active.id]: [...current, nextSide] }
+    })
+  }, [active])
 
   // Keyboard ArrowLeft / ArrowRight rotate the inspected motorcycle
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (isStnkOpen || phase !== 'playing') return
-      if (e.key === 'ArrowLeft') sceneApiRef.current?.rotateInspectSide(-1)
-      else if (e.key === 'ArrowRight') sceneApiRef.current?.rotateInspectSide(1)
+      if (isStnkOpen || decisionModal || phase !== 'playing') return
+      if (e.key === 'ArrowLeft') handleRotateSide(-1)
+      else if (e.key === 'ArrowRight') handleRotateSide(1)
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isStnkOpen, phase])
+  }, [isStnkOpen, decisionModal, phase, handleRotateSide])
 
   const showStnkModal = isStnkOpen && Boolean(active) && !feedback
   const activeMarks = active ? stnkMarksByVehicle[active.id] ?? {} : {}
   const activeMarkedCount = Object.keys(activeMarks).length
+  const activeFindings = active ? findingsByVehicle[active.id] ?? [] : []
+  const activeNote = active ? notesByVehicle[active.id] ?? '' : ''
+  const activeDbChecked = active ? Boolean(dbCheckedByVehicle[active.id]) : false
+  const activeSidesVisitedCount = active ? (sidesVisitedByVehicle[active.id]?.length ?? 1) : 1
+  const dialogueNodes = active?.stnk ? buildOpeningDialogue(active.stnk) : null
+  const activeDialogueOpen = Boolean(
+    dialogue && active && dialogue.vehicleId === active.id && dialogue.open && !feedback && !showStnkModal && !decisionModal,
+  )
+  const currentDialogueNode =
+    dialogueNodes && dialogue ? (dialogueNodes[dialogue.nodeId] ?? dialogueNodes.opening) : null
 
   // ---------- game flow ----------
   const startShift = () => {
@@ -214,7 +248,14 @@ export default function InspectionEnvironment() {
     setBookOpen(false)
     setEngineCheckedId(null)
     setFeedback(null)
+    setDecisionModal(null)
+    setDialogue(null)
     setStnkMarksByVehicle({})
+    setFindingsByVehicle({})
+    setNotesByVehicle({})
+    setDbCheckedByVehicle({})
+    setStnkOpenedByVehicle({})
+    setSidesVisitedByVehicle({})
     setIsFocused(false)
     sceneApiRef.current?.setFocusVehicle(false)
     greetedRef.current = null
@@ -237,6 +278,7 @@ export default function InspectionEnvironment() {
 
   const handleOpenStnk = () => {
     if (!active) return
+    setStnkOpenedByVehicle((prev) => ({ ...prev, [active.id]: true }))
     setIsStnkOpen(true)
     audio.play('stnk')
     if (stnkSpokenRef.current !== active.id) {
@@ -257,13 +299,52 @@ export default function InspectionEnvironment() {
 
   const handleAskRider = () => {
     if (!active || feedback) return
-    say(getRiderLines(active.stnk).alasan, active.riderGender)
+    if (isStnkOpen) {
+      say(getRiderLines(active.stnk).alasan, active.riderGender)
+      return
+    }
+    if (!dialogueNodes) return
+    const nextNodeId = dialogue?.vehicleId === active.id ? dialogue.nodeId : 'opening'
+    const node = dialogueNodes[nextNodeId] ?? dialogueNodes.opening
+    setDialogue({ vehicleId: active.id, open: true, nodeId: node.id })
+    say(node.npcLine, active.riderGender)
+  }
+
+  const handleSelectDialogueChoice = (choice) => {
+    if (!active || !dialogueNodes) return
+    const next = dialogueNodes[choice.nextNode]
+    if (!next) return
+    setDialogue({ vehicleId: active.id, open: true, nodeId: next.id })
+    say(next.npcLine, active.riderGender)
+  }
+
+  const handleBackToOpeningDialogue = () => {
+    if (!active || !dialogueNodes) return
+    setDialogue({ vehicleId: active.id, open: true, nodeId: 'opening' })
+    say(dialogueNodes.opening.npcLine, active.riderGender)
+  }
+
+  const handleCloseDialogue = () => {
+    setDialogue((prev) => (prev ? { ...prev, open: false } : null))
   }
 
   const handleDecide = (action) => {
     if (!active || feedback) return
     const g = gameRef.current
-    const result = judgeDecision({ action, stnk: active.stnk, marks: activeMarks, streak: g.streak })
+    const result = judgeDecision({
+      action,
+      stnk: active.stnk,
+      marks: activeMarks,
+      findings: activeFindings,
+      note: activeNote,
+      streak: g.streak,
+      inspection: {
+        stnkOpened: Boolean(stnkOpenedByVehicle[active.id]),
+        dbChecked: activeDbChecked,
+        engineChecked: engineCheckedId === active.id,
+        sidesVisitedCount: activeSidesVisitedCount,
+      },
+    })
     const n = g.decided + 1
 
     stopSay()
@@ -272,6 +353,8 @@ export default function InspectionEnvironment() {
     window.setTimeout(() => audio.play(result.correct ? 'benar' : 'salah'), 450)
     window.setTimeout(() => say(getReactionLine(action), active.riderGender), 900)
 
+    setDecisionModal(null)
+    setDialogue(null)
     setIsStnkOpen(false)
     setBookOpen(false)
     setGame((prev) => {
@@ -285,7 +368,22 @@ export default function InspectionEnvironment() {
         decided: n,
         log: [
           ...prev.log,
-          { n, label: `${active.label} ${active.plateOnVehicle}`, correct: result.correct, chosen: action, expected: result.expected },
+          {
+            n,
+            label: `${active.label} ${active.plateOnVehicle}`,
+            correct: result.correct,
+            chosen: action,
+            expected: result.expected,
+            hitsCount: result.hitsCount,
+            missedCount: result.missedCount,
+            falseFlagsCount: result.falseFlagsCount,
+            completenessPct: result.completenessPct,
+            dbChecked: result.dbChecked,
+            thorough: result.thorough,
+            caseId: result.caseId,
+            education: result.education,
+            reason: result.reason,
+          },
         ],
       }
     })
@@ -308,6 +406,8 @@ export default function InspectionEnvironment() {
       sceneApiRef.current?.enqueueVehicle()
     }
     if (last) {
+      const summary = summarizeShiftPerformance(gameRef.current)
+      setProgression((prev) => saveShiftProgression(prev, summary))
       window.setTimeout(() => {
         audio.stopAmbient()
         phaseRef.current = 'result'
@@ -331,6 +431,33 @@ export default function InspectionEnvironment() {
       else nextMap[fieldKey] = markType
       return { ...prev, [active.id]: nextMap }
     })
+  }
+
+  const handleToggleFinding = (findingKey) => {
+    if (!active) return
+    setFindingsByVehicle((prev) => {
+      const current = prev[active.id] ?? []
+      const next = current.includes(findingKey)
+        ? current.filter((k) => k !== findingKey)
+        : [...current, findingKey]
+      return { ...prev, [active.id]: next }
+    })
+  }
+
+  const handleNoteChange = (text) => {
+    if (!active) return
+    setNotesByVehicle((prev) => ({ ...prev, [active.id]: text }))
+  }
+
+  const handleOpenDatabase = () => {
+    if (!active || feedback) return
+    setDbCheckedByVehicle((prev) => ({ ...prev, [active.id]: true }))
+    setDecisionModal({ initialAction: null, initialTab: 'database' })
+  }
+
+  const handleOpenDecisionModal = (initialAction = null, initialTab = 'temuan') => {
+    if (!active || feedback) return
+    setDecisionModal({ initialAction, initialTab })
   }
 
   const playing = phase === 'playing'
@@ -400,7 +527,7 @@ export default function InspectionEnvironment() {
         <button
           type="button"
           disabled={!canAct}
-          onClick={() => sceneApiRef.current?.rotateInspectSide(-1)}
+          onClick={() => handleRotateSide(-1)}
           className="rounded-lg bg-slate-800 px-2.5 py-1 text-sm font-bold text-amber-300 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
           title="Lihat Sisi Sebelumnya (Panah Kiri)"
           aria-label="Lihat sisi kiri kendaraan"
@@ -422,7 +549,7 @@ export default function InspectionEnvironment() {
         <button
           type="button"
           disabled={!canAct}
-          onClick={() => sceneApiRef.current?.rotateInspectSide(1)}
+          onClick={() => handleRotateSide(1)}
           className="rounded-lg bg-slate-800 px-2.5 py-1 text-sm font-bold text-amber-300 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
           title="Lihat Sisi Berikutnya (Panah Kanan)"
           aria-label="Lihat sisi kanan kendaraan"
@@ -479,6 +606,16 @@ export default function InspectionEnvironment() {
           title="Buka buku data pabrik"
         >
           Buku Pabrik
+        </button>
+
+        <button
+          type="button"
+          disabled={!canAct}
+          onClick={handleOpenDatabase}
+          className="rounded-lg bg-indigo-500 px-3 py-1 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+          title="Cari kecocokan data STNK di database Samsat & pabrik"
+        >
+          {activeDbChecked ? 'Database ✓' : 'Cek Database'}
         </button>
       </div>
 
@@ -546,38 +683,70 @@ export default function InspectionEnvironment() {
         )}
       </div>
 
-      {/* Bottom: decision stamps */}
+      {/* Bottom: officer decision panel triggers */}
       {playing && (
-        <div className="pointer-events-auto absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-stretch gap-3 rounded-2xl border border-slate-700/60 bg-slate-900/85 p-2.5 shadow-xl backdrop-blur-sm">
+        <div className="pointer-events-auto absolute bottom-4 left-1/2 z-10 flex w-max max-w-[96vw] -translate-x-1/2 flex-wrap items-stretch justify-center gap-2.5 rounded-2xl border border-slate-700/60 bg-slate-900/85 p-2.5 shadow-xl backdrop-blur-sm">
+          <button
+            type="button"
+            disabled={!canAct}
+            onClick={() => handleOpenDecisionModal(null, 'temuan')}
+            className="rounded-xl border-2 border-sky-400/70 bg-sky-500/15 px-4 py-2 text-left text-sky-200 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-35"
+            title="Tinjau STNK, database, inspeksi fisik, dan catatan temuan"
+          >
+            <span className="block text-xs font-extrabold tracking-wider uppercase">Tinjau &amp; Catat Temuan</span>
+            <span className="block text-[10px] text-sky-300/80">
+              {activeMarkedCount} STNK · {activeFindings.length} temuan
+            </span>
+          </button>
           {ACTION_ORDER.map((k) => (
             <button
               key={k}
               type="button"
               disabled={!canAct}
-              onClick={() => handleDecide(k)}
-              className={`min-w-36 rounded-xl border-4 px-4 py-2 text-center transition active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-35 ${STAMP_STYLE[k]}`}
-              title={ACTIONS[k].hint}
+              onClick={() => handleOpenDecisionModal(k, 'temuan')}
+              className={`min-w-44 max-w-56 rounded-xl border-2 px-3.5 py-2 text-left transition active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-35 ${STAMP_STYLE[k]}`}
+              title={ACTIONS[k].fullLabel}
             >
-              <span className="block text-lg leading-tight font-black tracking-[0.18em]">{ACTIONS[k].label}</span>
-              <span className="block text-[10px] font-medium tracking-wide text-slate-300">{ACTIONS[k].hint}</span>
+              <span className="block text-xs leading-tight font-extrabold tracking-wide uppercase">{ACTIONS[k].label}</span>
+              <span className="mt-0.5 block text-[10px] leading-tight font-medium text-slate-300">{ACTIONS[k].fullLabel}</span>
             </button>
           ))}
         </div>
       )}
 
-      {/* Rider speech bubble (follows the rider's head) */}
-      {bubble && !showStnkModal && (
-        <div
-          ref={bubbleRef}
-          className="pointer-events-none absolute z-30 w-80 max-w-[90vw] rounded-2xl rounded-bl-sm border-2 border-slate-800 bg-white px-3.5 py-2 text-sm leading-snug font-medium text-slate-900 shadow-xl"
-        >
-          <span className="mb-0.5 block text-[10px] font-bold tracking-wider text-sky-700 uppercase">
-            {active?.riderName ?? 'Pengendara'}
-          </span>
-          {bubble.text.slice(0, bubble.shown)}
-          <span className="invisible">{bubble.text.slice(bubble.shown)}</span>
-        </div>
+      {/* Pilihan respons petugas (besar & di tengah) */}
+      {activeDialogueOpen && currentDialogueNode && (
+        <DialoguePanel
+          riderName={active.riderName}
+          vehicleId={active.id}
+          node={currentDialogueNode}
+          onSelectChoice={handleSelectDialogueChoice}
+          onBackToOpening={handleBackToOpeningDialogue}
+          onOpenStnk={() => {
+            handleCloseDialogue()
+            handleOpenStnk()
+          }}
+          onClose={handleCloseDialogue}
+        />
       )}
+
+      {/* Rider speech bubble (tetap di dekat kepala pengendara) */}
+      {!showStnkModal && (bubble || (activeDialogueOpen && currentDialogueNode)) && (() => {
+        const text = bubble ? bubble.text : currentDialogueNode.npcLine.text
+        const shown = bubble ? bubble.shown : text.length
+        return (
+          <div
+            ref={bubbleRef}
+            className="pointer-events-none absolute z-30 w-80 max-w-[90vw] rounded-2xl rounded-bl-sm border-2 border-slate-800 bg-white px-3.5 py-2 text-sm leading-snug font-medium text-slate-900 shadow-xl"
+          >
+            <span className="mb-0.5 block text-[10px] font-bold tracking-wider text-sky-700 uppercase">
+              {active?.riderName ?? 'Pengendara'}
+            </span>
+            {text.slice(0, shown)}
+            <span className="invisible">{text.slice(shown)}</span>
+          </div>
+        )
+      })()}
 
       {/* STNK viewer */}
       {showStnkModal && (
@@ -596,6 +765,28 @@ export default function InspectionEnvironment() {
         <FactoryBookModal page={bookPage} onPageChange={setBookPage} onClose={toggleBook} />
       )}
 
+      {decisionModal && playing && active && !feedback && (
+        <DecisionModal
+          vehicle={active}
+          initialAction={decisionModal.initialAction}
+          initialTab={decisionModal.initialTab}
+          fieldMarks={activeMarks}
+          findings={activeFindings}
+          note={activeNote}
+          engineChecked={engineCheckedId === activeId}
+          dbChecked={activeDbChecked}
+          sidesVisitedCount={activeSidesVisitedCount}
+          onToggleFinding={handleToggleFinding}
+          onNoteChange={handleNoteChange}
+          onOpenStnk={() => {
+            setDecisionModal(null)
+            handleOpenStnk()
+          }}
+          onClose={() => setDecisionModal(null)}
+          onConfirm={handleDecide}
+        />
+      )}
+
       {feedback && (
         <FeedbackOverlay
           result={feedback.result}
@@ -606,8 +797,16 @@ export default function InspectionEnvironment() {
         />
       )}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
-      {phase === 'start' && <StartScreen onStart={startShift} />}
-      {phase === 'result' && <ResultScreen game={game} onRestart={startShift} />}
+      {phase === 'start' && (
+        <StartScreen
+          progression={progression}
+          onStart={startShift}
+          onResetProgression={() => setProgression(resetProgression())}
+        />
+      )}
+      {phase === 'result' && (
+        <ResultScreen game={game} progression={progression} onRestart={startShift} />
+      )}
     </div>
   )
 }

@@ -20,6 +20,8 @@ const GENERIC = {
 
 let reactionCursor = 0
 
+import { ownerDisplayName } from './stnkData.js'
+
 /** Lines tied to one vehicle: salam (greeting), stnk (handing over), alasan (when asked). */
 export function getRiderLines(stnk) {
   const l = stnk.lines
@@ -27,6 +29,72 @@ export function getRiderLines(stnk) {
     salam: { id: `${stnk.id}_salam`, text: l.salam },
     stnk: { id: `${stnk.id}_stnk`, text: l.stnk },
     alasan: { id: `${stnk.id}_alasan`, text: l.alasan },
+  }
+}
+
+/**
+ * Dialog pembuka bercabang berbasis data kasus aktif.
+ * Tahap 1: sapaan pembuka + 3 pilihan respons petugas dan balasan spesifik kasus.
+ */
+export function buildOpeningDialogue(stnk) {
+  const lines = getRiderLines(stnk)
+  const owner = ownerDisplayName(stnk)
+  const action = stnk.verdict?.action ?? 'loloskan'
+
+  const ownerReplyText =
+    action === 'amankan'
+      ? `Atas nama ${owner}, Pak. ${stnk.lines.alasan}`
+      : action === 'tilang'
+        ? `Motor ini atas nama ${owner}, Pak. ${stnk.lines.alasan}`
+        : `Kendaraan ini atas nama ${owner}, milik saya sendiri, Pak. ${stnk.lines.alasan}`
+
+  const waitReplyText =
+    action === 'amankan'
+      ? 'I-iya, Pak, silakan diperiksa... surat-suratnya ada semua kok, Pak.'
+      : action === 'tilang'
+        ? 'Baik, Pak... mohon jangan terlalu lama ya, saya ada keperluan.'
+        : 'Baik, Pak. Silakan diperiksa dengan teliti, saya tunggu di sini.'
+
+  return {
+    opening: {
+      id: 'opening',
+      npcLine: lines.salam,
+      choices: [
+        {
+          id: 'ask_stnk',
+          label: 'Tolong tunjukkan STNK kendaraan Anda.',
+          nextNode: 'stnk_response',
+        },
+        {
+          id: 'ask_owner',
+          label: 'Boleh saya tahu kendaraan ini milik siapa?',
+          nextNode: 'owner_response',
+        },
+        {
+          id: 'wait_check',
+          label: 'Mohon tunggu sebentar, saya akan memeriksa kendaraan Anda.',
+          nextNode: 'wait_response',
+        },
+      ],
+    },
+    stnk_response: {
+      id: 'stnk_response',
+      npcLine: lines.stnk,
+      canOpenStnk: true,
+      choices: [],
+    },
+    owner_response: {
+      id: 'owner_response',
+      npcLine: { id: `${stnk.id}_owner`, text: ownerReplyText },
+      canOpenStnk: false,
+      choices: [],
+    },
+    wait_response: {
+      id: 'wait_response',
+      npcLine: { id: `${stnk.id}_wait`, text: waitReplyText },
+      canOpenStnk: false,
+      choices: [],
+    },
   }
 }
 

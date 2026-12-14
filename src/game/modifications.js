@@ -44,22 +44,32 @@ export function applyMod(stnk, mod) {
 
   if (mod === 'bore-up') {
     const note = `Mesin fisik ${BORE_UP_CC} cc, padahal STNK dan data pabrik ${stnk.engineCc} cc: modifikasi bore up.`
+    const expectedFindings = [...new Set([...(verdict.expectedFindings ?? []), 'ccFisikBeda'])]
     return {
       ...stnk,
       engineCc: BORE_UP_CC,
-      verdict: { action: 'tilang', flawFields, reason: clean ? note : `${verdict.reason} ${note}` },
+      verdict: {
+        action: 'tilang',
+        flawFields,
+        expectedFindings,
+        reason: clean ? note : `${verdict.reason} ${note}`,
+        education: 'Modifikasi bore up mengubah kapasitas mesin melebihi spesifikasi standar STNK tanpa uji tipe ulang, sehingga membutuhkan pemeriksaan lanjutan.',
+      },
       lines: clean ? { ...lines, alasan: 'Baru turun mesin di bengkel, Pak. Tarikannya jadi enak sekarang.' } : lines,
     }
   }
 
   const fakeCc = shuffle([110, 125, 150, 155, 200].filter((c) => c !== stnk.engineCc))[0]
+  const expectedFindings = [...new Set([...(verdict.expectedFindings ?? []), 'dataDbTidakCocok'])]
   return {
     ...stnk,
     data: { ...data, kapasitasMesin: `${fakeCc} CC` },
     verdict: {
       action: 'amankan',
       flawFields,
+      expectedFindings,
       reason: `STNK menulis ${fakeCc} cc, padahal data pabrik ${data.tipe} adalah ${stnk.engineCc} cc. Data STNK diduga dipalsukan.`,
+      education: 'Ketidaksesuaian spesifikasi inti pada STNK terhadap data pabrikan mengindikasikan dokumen palsu atau tidak sah, sehingga perlu dirujuk kepada petugas berwenang.',
     },
     lines: { ...lines, alasan: 'Suratnya saya urus lewat calo, Pak. Saya tidak sempat baca isinya.' },
   }

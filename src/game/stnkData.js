@@ -9,10 +9,39 @@ export const ACTION_ORDER = ['loloskan', 'tilang', 'amankan']
 export const GAME_TODAY = '15-06-2026'
 
 export const ACTIONS = {
-  loloskan: { label: 'LOLOSKAN', hint: 'Dokumen dan fisik cocok', icon: '✅' },
-  tilang: { label: 'TILANG', hint: 'Pelanggaran administratif', icon: '📝' },
-  amankan: { label: 'AMANKAN', hint: 'Dokumen palsu / janggal berat', icon: '🚨' },
+  loloskan: {
+    label: 'Pemeriksaan Selesai',
+    fullLabel: 'Pemeriksaan selesai dan tidak ditemukan ketidaksesuaian.',
+    hint: 'Dokumen, database, & fisik sesuai (termasuk modifikasi legal)',
+    icon: '✅',
+  },
+  tilang: {
+    label: 'Pemeriksaan Lanjutan',
+    fullLabel: 'Membutuhkan pemeriksaan lanjutan.',
+    hint: 'Ketidaksesuaian administratif atau modifikasi melanggar aturan',
+    icon: '📝',
+  },
+  amankan: {
+    label: 'Rujuk Petugas Berwenang',
+    fullLabel: 'Perlu dirujuk kepada petugas berwenang.',
+    hint: 'Indikasi pemalsuan dokumen, nomor rangka janggal, atau kendaraan tidak sah',
+    icon: '🚨',
+  },
 }
+
+/**
+ * Daftar temuan inspeksi fisik & pencocokan database yang dapat ditandai petugas
+ * sebelum mengambil keputusan akhir.
+ */
+export const INSPECTION_FINDINGS = [
+  { key: 'platFisikBeda', label: 'Pelat nomor fisik tidak sesuai STNK', category: 'fisik' },
+  { key: 'jenisFisikBeda', label: 'Jenis/tipe motor fisik tidak sesuai STNK', category: 'fisik' },
+  { key: 'ccFisikBeda', label: 'Kapasitas mesin fisik berbeda (indikasi bore up)', category: 'fisik' },
+  { key: 'modifMelanggar', label: 'Modifikasi melanggar aturan (knalpot bising / strobo)', category: 'fisik' },
+  { key: 'rangkaMesinJanggal', label: 'Nomor rangka/mesin tidak lengkap atau janggal', category: 'fisik' },
+  { key: 'dataDbTidakCocok', label: 'Data STNK tidak cocok dengan database pabrik/Samsat', category: 'database' },
+  { key: 'masaBerlakuHabis', label: 'Pajak atau masa berlaku STNK sudah kedaluwarsa', category: 'dokumen' },
+]
 
 export const STNK_FIELDS = [
   { key: 'nomorRegistrasi', label: 'Nomor Registrasi', code: 'NO. REG' },
@@ -33,7 +62,21 @@ export const STNK_VARIATIONS = [
     id: 'stnk-matic-valid',
     engineCc: 125, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
-    verdict: { action: 'loloskan', flawFields: [], reason: 'Semua data STNK sesuai dan masih berlaku. Nomor registrasi sama dengan pelat, jenis sesuai fisik, pajak aktif.' },
+    verdict: {
+      action: 'loloskan',
+      flawFields: [],
+      expectedFindings: [],
+      reason: 'Semua data STNK sesuai dengan database Samsat dan spesifikasi pabrik. Pelat nomor, jenis fisik, serta pajak dan STNK masih aktif.',
+      education: 'Kendaraan dengan dokumen lengkap, pajak aktif, dan kondisi fisik sesuai spesifikasi pabrik dinyatakan layak jalan tanpa pelanggaran.',
+    },
+    physical: {
+      warna: 'Hitam Glossy (Cat Asli)',
+      knalpot: 'Standar pabrik (80 dB)',
+      lampu: 'Standar pabrik (Bohlam/LED bawaan)',
+      spion: 'Standar pabrik lengkap (kiri & kanan)',
+      ban: 'Standar ukuran pabrik',
+      rangkaMesin: 'Terbaca jelas dan utuh',
+    },
     lines: {
       salam: 'Selamat siang, Pak. Ada pemeriksaan rutin ya? Silakan, Pak.',
       stnk: 'Ini STNK-nya, Pak. Semua lengkap kok, baru diperpanjang.',
@@ -61,7 +104,21 @@ export const STNK_VARIATIONS = [
     id: 'stnk-bebek-pajak-mati',
     engineCc: 125, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'P',
-    verdict: { action: 'tilang', flawFields: ['statusPajak'], reason: 'Pajak kendaraan mati sejak 10-04-2024, sudah lewat dari tanggal hari ini. Ini pelanggaran administratif, bukan pemalsuan.' },
+    verdict: {
+      action: 'tilang',
+      flawFields: ['statusPajak', 'masaBerlaku'],
+      expectedFindings: ['masaBerlakuHabis'],
+      reason: 'Pajak kendaraan dan masa berlaku STNK mati sejak 10-04-2024, sudah lewat dari tanggal hari ini (15-06-2026).',
+      education: 'Keterlambatan pajak (PKB) dan pengesahan STNK merupakan pelanggaran administratif lalu lintas (UU No. 22 Tahun 2009 Pasal 288 ayat 1), bukan pemalsuan dokumen, sehingga cukup ditindak dengan pemeriksaan lanjutan/tilang.',
+    },
+    physical: {
+      warna: 'Hitam Merah (Cat Asli)',
+      knalpot: 'Standar pabrik (79 dB)',
+      lampu: 'Standar pabrik',
+      spion: 'Standar pabrik lengkap',
+      ban: 'Standar ukuran pabrik',
+      rangkaMesin: 'Terbaca jelas dan utuh',
+    },
     lines: {
       salam: 'Siang, Pak. Aduh, saya buru-buru mau ke pasar, Pak.',
       stnk: 'Ini STNK-nya, Pak. Agak lecek, maaf ya.',
@@ -89,7 +146,21 @@ export const STNK_VARIATIONS = [
     id: 'stnk-sport-jenis-beda',
     engineCc: 150, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
-    verdict: { action: 'amankan', flawFields: ['tipe', 'jenis', 'kapasitasMesin'], reason: 'STNK menyebut Beat Street (matic), tetapi fisiknya motor sport. STNK ini bukan milik motor tersebut, dugaan dokumen palsu atau motor hasil kejahatan.' },
+    verdict: {
+      action: 'amankan',
+      flawFields: ['tipe', 'jenis', 'kapasitasMesin'],
+      expectedFindings: ['jenisFisikBeda', 'dataDbTidakCocok'],
+      reason: 'STNK menyebut Beat Street (Matic 110 CC), tetapi fisik kendaraan adalah motor Sport 150 CC. STNK ini bukan milik kendaraan yang diperiksa.',
+      education: 'Ketidaksesuaian identitas utama kendaraan (tipe, jenis, dan kapasitas mesin) antara dokumen dan fisik merupakan indikasi kuat pemalsuan dokumen atau kendaraan hasil tindak pidana. Petugas wajib merujuk kasus ini kepada petugas berwenang untuk penyelidikan lebih lanjut.',
+    },
+    physical: {
+      warna: 'Merah Racing (Cat Asli)',
+      knalpot: 'Standar motor sport (83 dB)',
+      lampu: 'Standar pabrik',
+      spion: 'Standar motor sport lengkap',
+      ban: 'Standar ukuran motor sport',
+      rangkaMesin: 'Fisik rangka sport (tidak cocok dengan STNK Beat)',
+    },
     lines: {
       salam: 'Siang, Pak. Ada apa ya, Pak? Saya lagi mau ke kampus.',
       stnk: 'Ini, Pak. STNK-nya asli kok, Pak. Beneran.',
@@ -117,7 +188,21 @@ export const STNK_VARIATIONS = [
     id: 'stnk-matic-nopol-beda',
     engineCc: 155, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'P',
-    verdict: { action: 'tilang', flawFields: ['nomorRegistrasi'], reason: 'Nomor registrasi di STNK (L 8810 QWE) berbeda dengan pelat di motor (B 5519 KTR). Pelat tidak sesuai dokumen: pelanggaran, ditilang.' },
+    verdict: {
+      action: 'tilang',
+      flawFields: ['nomorRegistrasi'],
+      expectedFindings: ['platFisikBeda'],
+      reason: 'Nomor registrasi di STNK (L 8810 QWE) berbeda dengan pelat nomor fisik yang terpasang di motor (B 5519 KTR).',
+      education: 'Penggunaan TNKB (pelat nomor) yang tidak sesuai dengan STNK merupakan pelanggaran administratif lalu lintas (UU No. 22 Tahun 2009 Pasal 280) dan memerlukan pemeriksaan lanjutan.',
+    },
+    physical: {
+      warna: 'Biru Hitam (Cat Asli)',
+      knalpot: 'Standar pabrik (81 dB)',
+      lampu: 'Standar pabrik',
+      spion: 'Standar pabrik lengkap',
+      ban: 'Standar ukuran pabrik',
+      rangkaMesin: 'Terbaca jelas dan cocok dengan STNK',
+    },
     lines: {
       salam: 'Siang, Pak. Saya mau ke kantor, Pak.',
       stnk: 'Ini STNK-nya, Pak.',
@@ -145,7 +230,21 @@ export const STNK_VARIATIONS = [
     id: 'stnk-bebek-valid',
     engineCc: 115, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
-    verdict: { action: 'loloskan', flawFields: [], reason: 'Data lengkap dan cocok dengan fisik. Masa berlaku STNK dan pajak masih aktif.' },
+    verdict: {
+      action: 'loloskan',
+      flawFields: [],
+      expectedFindings: [],
+      reason: 'Data STNK lengkap, cocok dengan database pabrik, pelat nomor sesuai fisik, dan masa berlaku STNK serta pajak masih aktif.',
+      education: 'Jika seluruh hasil pencocokan dokumen, database, dan inspeksi fisik sesuai tanpa penyimpangan, pemeriksaan dinyatakan selesai.',
+    },
+    physical: {
+      warna: 'Hitam Silver (Cat Asli)',
+      knalpot: 'Standar pabrik (78 dB)',
+      lampu: 'Standar pabrik',
+      spion: 'Standar pabrik lengkap',
+      ban: 'Standar ukuran pabrik',
+      rangkaMesin: 'Terbaca jelas dan utuh',
+    },
     lines: {
       salam: 'Siang, Pak! Silakan, saya siap diperiksa.',
       stnk: 'Ini STNK dan pajaknya, Pak. Masih berlaku semua.',
@@ -173,7 +272,21 @@ export const STNK_VARIATIONS = [
     id: 'stnk-sport-valid',
     engineCc: 150, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
-    verdict: { action: 'loloskan', flawFields: [], reason: 'Tipe, jenis, tahun, nomor rangka, dan masa berlaku semuanya wajar dan cocok dengan motor sport di depan Anda.' },
+    verdict: {
+      action: 'loloskan',
+      flawFields: [],
+      expectedFindings: [],
+      reason: 'Tipe, jenis, tahun pembuatan, nomor rangka, dan masa berlaku semuanya wajar dan cocok dengan motor sport yang diperiksa.',
+      education: 'Pemeriksaan menyeluruh mencakup kecocokan STNK, database pabrik, dan kondisi fisik. Jika semua sesuai, pengendara dapat melanjutkan perjalanan.',
+    },
+    physical: {
+      warna: 'Merah Putih (Cat Asli)',
+      knalpot: 'Standar pabrik (82 dB)',
+      lampu: 'Standar pabrik',
+      spion: 'Standar pabrik lengkap',
+      ban: 'Standar ukuran pabrik',
+      rangkaMesin: 'Terbaca jelas dan utuh',
+    },
     lines: {
       salam: 'Selamat siang, Pak. Silakan diperiksa, Pak.',
       stnk: 'Ini STNK-nya, Pak. Baru saya perpanjang bulan lalu.',
@@ -201,7 +314,21 @@ export const STNK_VARIATIONS = [
     id: 'stnk-naked-valid',
     engineCc: 150, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
-    verdict: { action: 'loloskan', flawFields: [], reason: 'Dokumen lengkap, nomor registrasi sama dengan pelat, jenis sesuai fisik naked, pajak dan STNK masih aktif.' },
+    verdict: {
+      action: 'loloskan',
+      flawFields: [],
+      expectedFindings: [],
+      reason: 'Dokumen lengkap, nomor registrasi sama dengan pelat, jenis sesuai fisik naked, pajak dan STNK masih aktif.',
+      education: 'Kendaraan operasional harian yang taat pajak dan sesuai spesifikasi pabrik tidak memiliki pelanggaran.',
+    },
+    physical: {
+      warna: 'Hitam Doff (Cat Asli)',
+      knalpot: 'Standar pabrik (81 dB)',
+      lampu: 'Standar pabrik',
+      spion: 'Standar pabrik lengkap',
+      ban: 'Standar ukuran pabrik',
+      rangkaMesin: 'Terbaca jelas dan utuh',
+    },
     lines: {
       salam: 'Siang, Pak. Wah, ada razia ya. Silakan, Pak.',
       stnk: 'Ini STNK-nya, Pak. Lengkap, Pak.',
@@ -229,7 +356,21 @@ export const STNK_VARIATIONS = [
     id: 'stnk-naked-rangka-janggal',
     engineCc: 155, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
-    verdict: { action: 'amankan', flawFields: ['nomorRangka'], reason: 'Nomor rangka tidak lengkap dan tertulis TIDAK LENGKAP (MH3-XXXX-0000). Nomor rangka dikikir atau dipalsukan, dugaan motor curian.' },
+    verdict: {
+      action: 'amankan',
+      flawFields: ['nomorRangka'],
+      expectedFindings: ['rangkaMesinJanggal', 'dataDbTidakCocok'],
+      reason: 'Nomor rangka tidak lengkap dan tertulis TIDAK LENGKAP (MH3-XXXX-0000), serta terdapat bekas gosokan/kikir pada fisik rangka.',
+      education: 'Nomor rangka (VIN) adalah identitas utama kendaraan bermotor. Nomor rangka yang rusak, dikikir, atau tidak sesuai format pabrikan mengindikasikan dugaan tindak pidana curanmor/pemalsuan dan harus dirujuk kepada petugas berwenang.',
+    },
+    physical: {
+      warna: 'Silver Biru (Cat Asli)',
+      knalpot: 'Standar pabrik (82 dB)',
+      lampu: 'Standar pabrik',
+      spion: 'Standar pabrik lengkap',
+      ban: 'Standar ukuran pabrik',
+      rangkaMesin: 'Nomor rangka tampak bekas dikikir / sebagian karakter hilang',
+    },
     lines: {
       salam: 'Selamat siang, Pak. Sudah lama saya nggak kena razia, hehe.',
       stnk: 'Nih, Pak. Silakan dicek. Jangan lama-lama ya, Pak.',
@@ -257,7 +398,21 @@ export const STNK_VARIATIONS = [
     id: 'stnk-sport-stnk-habis',
     engineCc: 155, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'L',
-    verdict: { action: 'tilang', flawFields: ['masaBerlaku'], reason: 'Masa berlaku STNK berakhir 03-03-2026, sudah lewat dari hari ini. STNK harus diperpanjang lima tahunan, jadi ditilang.' },
+    verdict: {
+      action: 'tilang',
+      flawFields: ['masaBerlaku'],
+      expectedFindings: ['masaBerlakuHabis'],
+      reason: 'Masa berlaku STNK berakhir 03-03-2026, sudah lewat dari hari ini (15-06-2026).',
+      education: 'STNK berlaku 5 tahunan dan wajib diperpanjang beserta pergantian pelat nomor. Keterlambatan perpanjangan adalah pelanggaran administratif yang membutuhkan pemeriksaan lanjutan.',
+    },
+    physical: {
+      warna: 'Biru Hitam (Cat Asli)',
+      knalpot: 'Standar pabrik (83 dB)',
+      lampu: 'Standar pabrik',
+      spion: 'Standar pabrik lengkap',
+      ban: 'Standar ukuran pabrik',
+      rangkaMesin: 'Terbaca jelas dan cocok dengan STNK',
+    },
     lines: {
       salam: 'Siang, Pak. Ada yang bisa saya bantu?',
       stnk: 'Ini, Pak. Hmm, mudah-mudahan masih berlaku ya.',
@@ -285,7 +440,21 @@ export const STNK_VARIATIONS = [
     id: 'stnk-matic-tahun-mustahil',
     engineCc: 110, // cc fisik motor (termasuk modifikasi), menentukan suara mesin
     gender: 'P',
-    verdict: { action: 'amankan', flawFields: ['tahunPembuatan'], reason: 'Tahun pembuatan 2031 berada di masa depan, padahal STNK terdaftar 2024. Tahun mustahil: dokumen dipalsukan atau diubah.' },
+    verdict: {
+      action: 'amankan',
+      flawFields: ['tahunPembuatan'],
+      expectedFindings: ['dataDbTidakCocok'],
+      reason: 'Tahun pembuatan di STNK tertulis 2031 (di masa depan), padahal STNK terdaftar tahun 2024 dan tidak sesuai rentang produksi pabrik.',
+      education: 'Data tahun pembuatan yang mustahil atau bertentangan dengan arsip pabrikan menunjukkan adanya manipulasi atau pemalsuan dokumen STNK, sehingga wajib dirujuk kepada petugas berwenang.',
+    },
+    physical: {
+      warna: 'Krem Coklat (Cat Asli)',
+      knalpot: 'Standar pabrik (77 dB)',
+      lampu: 'Standar pabrik',
+      spion: 'Standar pabrik lengkap',
+      ban: 'Standar ukuran pabrik',
+      rangkaMesin: 'Terbaca jelas',
+    },
     lines: {
       salam: 'Selamat siang, Pak. Saya mau antar anak sekolah, Pak.',
       stnk: 'Ini STNK-nya, Pak. Tolong cepat ya, Pak.',
@@ -307,6 +476,132 @@ export const STNK_VARIATIONS = [
       kapasitasMesin: '110 CC',
       masaBerlaku: '11-05-2029',
       statusPajak: 'LUNAS / AKTIF S/D 11-05-2027',
+    },
+  },
+  {
+    id: 'stnk-matic-modif-legal',
+    engineCc: 110,
+    gender: 'L',
+    verdict: {
+      action: 'loloskan',
+      flawFields: [],
+      expectedFindings: [],
+      reason: 'Dokumen STNK lengkap dan aktif. Spion custom dan stiker dekoratif pada motor masih memenuhi standar keselamatan dan tidak mengubah identitas kendaraan.',
+      education: 'Tidak semua modifikasi adalah pelanggaran. Aksesori legal seperti spion aftermarket berstandar dan stiker dekoratif (selama tidak menutupi pelat atau mengubah warna dominan bodi) diperbolehkan.',
+    },
+    physical: {
+      warna: 'Hitam Doff + Stiker Dekoratif (Warna dasar sesuai STNK)',
+      knalpot: 'Standar pabrik (78 dB)',
+      lampu: 'Standar pabrik',
+      spion: 'Spion custom aftermarket (kaca cembung, lengkap kiri-kanan)',
+      ban: 'Standar ukuran pabrik',
+      rangkaMesin: 'Terbaca jelas dan cocok dengan STNK',
+    },
+    lines: {
+      salam: 'Selamat siang, Pak. Silakan diperiksa motor saya.',
+      stnk: 'Ini STNK-nya, Pak. Pajak dan masa berlakunya masih hidup.',
+      alasan: 'Spion sama stikernya cuma variasi ringan, Pak. Ukuran kacanya tetap jelas dan mesinnya masih standar.',
+    },
+    vehicleCategory: 'matic',
+    plateOnVehicle: 'B 4820 KLM',
+    regDateLabel: '07-02-2024',
+    samsatOffice: 'SAMSAT JAKARTA BARAT',
+    data: {
+      nomorRegistrasi: 'B 4820 KLM',
+      namaPemilik: 'ARIF HIDAYAT',
+      merek: 'HONDA',
+      tipe: 'BEAT STREET',
+      jenis: 'SEPEDA MOTOR MATIC',
+      tahunPembuatan: '2024',
+      nomorRangka: 'MH1JFZ118RK412093',
+      nomorMesin: 'JFZ1E-1412088',
+      kapasitasMesin: '110 CC',
+      masaBerlaku: '07-02-2029',
+      statusPajak: 'LUNAS / AKTIF S/D 07-02-2027',
+    },
+  },
+  {
+    id: 'stnk-naked-led-sni',
+    engineCc: 155,
+    gender: 'P',
+    verdict: {
+      action: 'loloskan',
+      flawFields: [],
+      expectedFindings: [],
+      reason: 'Seluruh data STNK cocok dengan database dan fisik motor. Lampu utama LED ber-SNI yang terpasang masih sesuai ketentuan dan tidak menyilaukan.',
+      education: 'Penggantian lampu dengan LED ber-SNI yang memiliki fokus cahaya standar (bukan strobo/rotator dan tidak menyilaukan pengendara lain) bukanlah pelanggaran lalu lintas.',
+    },
+    physical: {
+      warna: 'Hitam Abu (Cat Asli)',
+      knalpot: 'Standar pabrik (81 dB)',
+      lampu: 'Lampu LED putih ber-SNI (cutoff rapi, tidak menyilaukan)',
+      spion: 'Standar pabrik lengkap',
+      ban: 'Standar ukuran pabrik',
+      rangkaMesin: 'Terbaca jelas dan cocok dengan STNK',
+    },
+    lines: {
+      salam: 'Siang, Pak. Ada pemeriksaan ya? Silakan dicek.',
+      stnk: 'Ini STNK-nya, Pak. Lengkap dan masih berlaku.',
+      alasan: 'Lampunya saya ganti LED yang ada label SNI, Pak, biar terang waktu pulang malam tapi nggak bikin silau.',
+    },
+    vehicleCategory: 'naked',
+    plateOnVehicle: 'D 6192 ZXC',
+    regDateLabel: '19-09-2023',
+    samsatOffice: 'SAMSAT BANDUNG BARAT',
+    data: {
+      nomorRegistrasi: 'D 6192 ZXC',
+      namaPemilik: 'RINA KARTIKA',
+      merek: 'YAMAHA',
+      tipe: 'XSR 155 / MT-15',
+      jenis: 'SEPEDA MOTOR NAKED',
+      tahunPembuatan: '2023',
+      nomorRangka: 'MH3RG6110PK219304',
+      nomorMesin: 'G3N4E-0219280',
+      kapasitasMesin: '155 CC',
+      masaBerlaku: '19-09-2028',
+      statusPajak: 'LUNAS / AKTIF S/D 19-09-2027',
+    },
+  },
+  {
+    id: 'stnk-bebek-knalpot-bising',
+    engineCc: 125,
+    gender: 'L',
+    verdict: {
+      action: 'tilang',
+      flawFields: [],
+      expectedFindings: ['modifMelanggar'],
+      reason: 'Dokumen STNK dan nomor rangka cocok, tetapi knalpot diganti knalpot racing tanpa peredam (104 dB) yang melampaui ambang batas kebisingan.',
+      education: 'Modifikasi yang mengganggu keselamatan atau melanggar baku mutu kebisingan (UU No. 22 Tahun 2009 Pasal 285 ayat 1) merupakan pelanggaran teknis laik jalan dan membutuhkan pemeriksaan lanjutan.',
+    },
+    physical: {
+      warna: 'Hitam Biru (Cat Asli)',
+      knalpot: 'Knalpot racing tanpa peredam (~104 dB, bising)',
+      lampu: 'Standar pabrik',
+      spion: 'Standar pabrik lengkap',
+      ban: 'Standar ukuran pabrik',
+      rangkaMesin: 'Terbaca jelas dan cocok dengan STNK',
+    },
+    lines: {
+      salam: 'Siang, Pak. Wah, kena periksa juga nih.',
+      stnk: 'STNK aman kok, Pak. Pajak hidup, pelat juga asli.',
+      alasan: 'Knalpotnya memang saya ganti racing, Pak, biar suaranya lebih garang.',
+    },
+    vehicleCategory: 'bebek',
+    plateOnVehicle: 'B 7315 VGT',
+    regDateLabel: '25-04-2023',
+    samsatOffice: 'SAMSAT BEKASI TIMUR',
+    data: {
+      nomorRegistrasi: 'B 7315 VGT',
+      namaPemilik: 'DENI KURNIAWAN',
+      merek: 'HONDA',
+      tipe: 'SUPRA X 125 FI',
+      jenis: 'SEPEDA MOTOR BEBEK',
+      tahunPembuatan: '2023',
+      nomorRangka: 'MH1JB9110PK512890',
+      nomorMesin: 'JB91E-1512801',
+      kapasitasMesin: '125 CC',
+      masaBerlaku: '25-04-2028',
+      statusPajak: 'LUNAS / AKTIF S/D 25-04-2027',
     },
   },
 ]
