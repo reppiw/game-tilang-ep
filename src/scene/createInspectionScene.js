@@ -7,6 +7,7 @@ import { buildSurroundings } from './builders/surroundings'
 import { createVehicleTextures } from './vehicles/vehicleTextures'
 import { VehicleQueueManager } from './vehicles/VehicleQueueManager'
 import { SceneOptimizer } from './optimization/SceneOptimizer'
+import { StnkHandoffManager } from './stnk/StnkHandoffManager'
 
 // Seated Officer POV inside the Pos Petugas behind the desk, looking out through the front window
 const BOOTH_CAMERA_POS = new THREE.Vector3(0.0, 1.88, -7.25)
@@ -53,6 +54,7 @@ export function createInspectionScene(container, callbacks = {}) {
   const initialHeight = container.clientHeight || window.innerHeight
   const camera = new THREE.PerspectiveCamera(DEFAULT_FOV, initialWidth / Math.max(initialHeight, 1), 0.15, 120)
   camera.position.copy(BOOTH_CAMERA_POS)
+  scene.add(camera)
 
   const baseDir = BASE_LOOK_TARGET.clone().sub(BOOTH_CAMERA_POS).normalize()
   const baseYaw = Math.atan2(-baseDir.x, -baseDir.z)
@@ -144,15 +146,22 @@ export function createInspectionScene(container, callbacks = {}) {
     onStateChange: onQueueUpdate,
     onEvent,
   })
+  const stnkHandoff = new StnkHandoffManager(scene, camera, queueManager, onEvent)
   queueManager.resetTrialQueue()
 
   // Constrained inside-booth observation controls (drag to glance slightly, wheel to zoom)
   let isDragging = false
+  let downX = 0
+  let downY = 0
   let lastPointerX = 0
   let lastPointerY = 0
+  const raycaster = new THREE.Raycaster()
+  const ndcPointer = new THREE.Vector2()
 
   const handlePointerDown = (e) => {
     isDragging = true
+    downX = e.clientX
+    downY = e.clientY
     lastPointerX = e.clientX
     lastPointerY = e.clientY
   }
@@ -168,8 +177,19 @@ export function createInspectionScene(container, callbacks = {}) {
     pitchOffset = THREE.MathUtils.clamp(pitchOffset + dy * 0.0018, -MAX_PITCH_OFFSET, MAX_PITCH_OFFSET)
   }
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e) => {
+    if (!isDragging) return
     isDragging = false
+    const moved = Math.hypot(e.clientX - downX, e.clientY - downY)
+    if (moved < 6 && e.target === renderer.domElement) {
+      const rect = renderer.domElement.getBoundingClientRect()
+      ndcPointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
+      ndcPointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1
+      raycaster.setFromCamera(ndcPointer, camera)
+      if (stnkHandoff.isHitByRaycaster(raycaster)) {
+        onEvent?.({ type: 'stnk_clicked', vehicleId: queueManager.getInspectingVehicle()?.id })
+      }
+    }
   }
 
   const handleWheel = (e) => {
@@ -240,6 +260,7 @@ export function createInspectionScene(container, callbacks = {}) {
 
     currentFov += (targetFov - currentFov) * 0.14
     applyCameraOrientation()
+    stnkHandoff.update(dt)
 
     optimizer.update(camera)
     renderer.render(scene, camera)
@@ -257,9 +278,28 @@ export function createInspectionScene(container, callbacks = {}) {
     resetCamera,
     zoomBy,
     setFocusVehicle,
-    completeAndCallNext: () => queueManager.completeCurrentAndCallNext(),
+    completeAndCallNext: () => {
+      stnkHandoff.reset()
+      return queueManager.completeCurrentAndCallNext()
+    },
     enqueueVehicle: (category = null) => queueManager.enqueueVehicle(category),
-    resetQueue: () => queueManager.resetTrialQueue(),
+    resetQueue: () => {
+      stnkHandoff.reset()
+      return queueManager.resetTrialQueue()
+    },
+    startStnkHandoff: () => {
+      const current = queueManager.getInspectingVehicle()
+      return stnkHandoff.startHandoff(current?.id, current?.stnk)
+    },
+    resetStnkHandoff: () => stnkHandoff.reset(),
+    getStnkHandoffState: () => stnkHandoff.state,
+    setStnkFlipped: (flipped) => stnkHandoff.setFlipped(flipped),
+    setStnkZoom: (level) => stnkHandoff.setZoomLevel(level),
+    projectStnkTopRight: () => {
+      const w = container.clientWidth || window.innerWidth
+      const h = container.clientHeight || window.innerHeight
+      return stnkHandoff.getTopRightScreen(w, h)
+    },
     setQueueSpacing: (spacing) => queueManager.setQueueSpacing(spacing),
     rotateInspectSide: (delta) => queueManager.rotateInspectSide(delta),
     setInspectSide: (idx) => queueManager.setInspectSide(idx),
@@ -284,6 +324,7 @@ export function createInspectionScene(container, callbacks = {}) {
       dom.removeEventListener('wheel', handleWheel)
 
       queueManager.clearAll()
+      stnkHandoff.dispose()
       disposeObjectSubtree(scene)
       envTextures.dispose()
       vehicleTextures.dispose()

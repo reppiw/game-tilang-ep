@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { STNK_FIELDS } from '../game/stnkData'
+import CloseButton from './CloseButton'
 
 const ZOOM_STEPS = [0.85, 1, 1.25, 1.5, 1.85]
 
@@ -144,13 +145,7 @@ export default function StnkDocumentModal({
               +
             </button>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="ml-3 rounded-lg bg-rose-500/90 px-3 py-1 text-xs font-bold text-white transition hover:bg-rose-400"
-            >
-              Tutup (Esc)
-            </button>
+            <CloseButton onClick={onClose} title="Tutup STNK (Esc)" className="ml-2" />
           </div>
         </div>
 

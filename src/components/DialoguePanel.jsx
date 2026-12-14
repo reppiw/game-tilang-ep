@@ -1,3 +1,5 @@
+import CloseButton from './CloseButton'
+
 /**
  * Panel pilihan respons petugas (besar & di tengah) saat berdialog dengan pengendara.
  * Teks ucapan NPC tetap tampil pada speech bubble di dekat kepala pengendara.
@@ -6,6 +8,7 @@ export default function DialoguePanel({
   riderName,
   vehicleId,
   node,
+  stnkStatus = 'none',
   onSelectChoice,
   onBackToOpening,
   onOpenStnk,
@@ -28,14 +31,7 @@ export default function DialoguePanel({
             #{vehicleId}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 transition hover:bg-slate-700"
-          title="Tutup pilihan dialog sementara"
-        >
-          Tutup
-        </button>
+        <CloseButton onClick={onClose} title="Tutup pilihan dialog" />
       </div>
 
       {node.choices.length > 0 ? (
@@ -59,10 +55,11 @@ export default function DialoguePanel({
           {node.canOpenStnk && (
             <button
               type="button"
+              disabled={stnkStatus === 'handing'}
               onClick={onOpenStnk}
-              className="rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-extrabold text-slate-950 transition hover:bg-amber-300"
+              className="rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-extrabold text-slate-950 transition hover:bg-amber-300 disabled:cursor-wait disabled:bg-amber-400/50 disabled:text-slate-900"
             >
-              Lihat STNK
+              {stnkStatus === 'handing' ? 'Menyerahkan STNK...' : 'Lihat STNK'}
             </button>
           )}
           <button

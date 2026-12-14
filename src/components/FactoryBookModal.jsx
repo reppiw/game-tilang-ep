@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FACTORY_BOOK } from '../game/factoryBook'
 import { audio } from '../audio/audioManager'
+import CloseButton from './CloseButton'
 
 /** Buku data pabrik. Bisa digeser supaya bisa dibandingkan dengan STNK. */
 export default function FactoryBookModal({ page, onPageChange, onClose }) {
@@ -58,9 +59,7 @@ export default function FactoryBookModal({ page, onPageChange, onClose }) {
         onPointerUp={() => { drag.current = null }}
       >
         <span className="text-xs font-bold tracking-wider uppercase">Buku Data Pabrik</span>
-        <button type="button" onClick={onClose} className="rounded bg-amber-950 px-2 text-xs font-bold" aria-label="Tutup buku">
-          ✕
-        </button>
+        <CloseButton onClick={onClose} title="Tutup Buku Data Pabrik" size="sm" />
       </div>
 
       <div className="px-4 py-3">

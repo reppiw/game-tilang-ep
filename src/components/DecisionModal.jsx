@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ACTIONS, ACTION_ORDER, GAME_TODAY, INSPECTION_FINDINGS, STNK_FIELDS } from '../game/stnkData'
 import { lookupVehicleDatabase } from '../game/databaseLookup'
+import CloseButton from './CloseButton'
 
 const TABS = [
   { id: 'stnk', label: 'Dokumen STNK' },
@@ -81,13 +82,7 @@ export default function DecisionModal({
             <span className="rounded bg-slate-800 px-2 py-1 text-slate-300">
               Hari ini: <b className="font-mono text-white">{GAME_TODAY}</b>
             </span>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg bg-slate-800 px-3 py-1.5 font-semibold text-slate-200 transition hover:bg-slate-700"
-            >
-              Kembali Periksa
-            </button>
+            <CloseButton onClick={onClose} title="Tutup & Kembali Periksa" />
           </div>
         </div>
 
@@ -370,13 +365,6 @@ export default function DecisionModal({
           </div>
 
           <div className="mt-3 flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-bold text-slate-300 hover:bg-slate-800"
-            >
-              Batal
-            </button>
             <button
               type="button"
               disabled={!selectedAction}

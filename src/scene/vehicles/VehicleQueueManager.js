@@ -322,6 +322,7 @@ export class VehicleQueueManager {
     current.speed = 0
     current.maxSpeed = 5.2
     current.rider.setSpeaking(false)
+    current.rider.setDocumentAction('none')
     current.rider.startMount()
 
     this.tryDispatchNextWaiting()
@@ -489,6 +490,18 @@ export class VehicleQueueManager {
   /** Rider talking state (mouth + hand gesture) for the vehicle being inspected. */
   setActiveRiderSpeaking(speaking) {
     this.getInspectingVehicle()?.rider.setSpeaking(speaking)
+  }
+
+  /** Rider document handoff animation pose ('none' | 'taking' | 'extending'). */
+  setActiveRiderDocumentAction(action) {
+    this.getInspectingVehicle()?.rider.setDocumentAction(action)
+  }
+
+  /** World position of active rider's right hand (used for 3D STNK attachment). */
+  getActiveRiderRightHand(out) {
+    const v = this.getInspectingVehicle()
+    if (!v) return null
+    return v.rider.getRightHandWorld(out)
   }
 
   /** World position above the active rider's head (for the speech bubble). */

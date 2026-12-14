@@ -10,6 +10,7 @@ import StnkDocumentModal from './StnkDocumentModal'
 import FactoryBookModal from './FactoryBookModal'
 import DecisionModal from './DecisionModal'
 import DialoguePanel from './DialoguePanel'
+import CloseButton from './CloseButton'
 import {
   FeedbackOverlay,
   HelpModal,
@@ -48,6 +49,7 @@ export default function InspectionEnvironment() {
   const containerRef = useRef(null)
   const sceneApiRef = useRef(null)
   const bubbleRef = useRef(null)
+  const stnkCloseRef = useRef(null)
 
   const [stats, setStats] = useState(null)
   const [showStats, setShowStats] = useState(false)
@@ -73,6 +75,8 @@ export default function InspectionEnvironment() {
   const [engineCheckedId, setEngineCheckedId] = useState(null)
   const [bubble, setBubble] = useState(null)
   const [dialogue, setDialogue] = useState(null) // { vehicleId, open, nodeId }
+  const [stnkHandoffByVehicle, setStnkHandoffByVehicle] = useState({}) // { [id]: 'none' | 'handing' | 'held' }
+  const [stnkInspect3D, setStnkInspect3D] = useState({ flipped: false, zoom: 0 }) // zoom: 0 | 1 | 2
 
   const phaseRef = useRef('start')
   const spawnedRef = useRef(SHIFT_SIZE)
@@ -111,6 +115,18 @@ export default function InspectionEnvironment() {
             const nodes = buildOpeningDialogue(evt.stnk)
             setDialogue({ vehicleId: evt.vehicleId, open: true, nodeId: 'opening' })
             sayRef.current?.(nodes.opening.npcLine, evt.gender)
+          }
+          if (evt.type === 'stnk_held') {
+            setStnkHandoffByVehicle((prev) => ({ ...prev, [evt.vehicleId]: 'held' }))
+          }
+          if (evt.type === 'stnk_clicked' && evt.vehicleId) {
+            setDialogue((prev) => (prev ? { ...prev, open: false } : null))
+            setStnkOpenedByVehicle((prev) => ({ ...prev, [evt.vehicleId]: true }))
+            setStnkInspect3D((prev) => {
+              const nextZoom = prev.zoom === 0 ? 1 : 0
+              sceneApiRef.current?.setStnkZoom(nextZoom)
+              return { ...prev, zoom: nextZoom }
+            })
           }
         },
       })
@@ -194,6 +210,18 @@ export default function InspectionEnvironment() {
           el.style.transform = 'translateX(-50%)'
         }
       }
+      const closeEl = stnkCloseRef.current
+      if (closeEl) {
+        const sp = sceneApiRef.current?.projectStnkTopRight()
+        if (sp) {
+          closeEl.style.left = `${sp.x - 8}px`
+          closeEl.style.top = `${sp.y + 8}px`
+          closeEl.style.transform = 'translate(-100%, 0)'
+          closeEl.style.opacity = '1'
+        } else {
+          closeEl.style.opacity = '0'
+        }
+      }
       raf = window.requestAnimationFrame(tick)
     }
     raf = window.requestAnimationFrame(tick)
@@ -215,16 +243,55 @@ export default function InspectionEnvironment() {
     })
   }, [active])
 
-  // Keyboard ArrowLeft / ArrowRight rotate the inspected motorcycle
+  const handleSetStnkZoom = useCallback((nextZoom) => {
+    if (!active) return
+    const clamped = Math.max(0, Math.min(2, nextZoom))
+    if (clamped > 0) {
+      setStnkOpenedByVehicle((prev) => ({ ...prev, [active.id]: true }))
+    }
+    sceneApiRef.current?.setStnkZoom(clamped)
+    setStnkInspect3D((prev) => ({ ...prev, zoom: clamped }))
+  }, [active])
+
+  const handleToggleStnkFlip = useCallback(() => {
+    setStnkInspect3D((prev) => {
+      const nextFlipped = !prev.flipped
+      sceneApiRef.current?.setStnkFlipped(nextFlipped)
+      return { ...prev, flipped: nextFlipped }
+    })
+  }, [])
+
+  const handleResetStnk3DView = useCallback(() => {
+    sceneApiRef.current?.setStnkFlipped(false)
+    sceneApiRef.current?.setStnkZoom(0)
+    setStnkInspect3D({ flipped: false, zoom: 0 })
+  }, [])
+
+  // Keyboard ArrowLeft / ArrowRight rotate motor, F flips held 3D STNK, Escape lowers zoom
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (isStnkOpen || decisionModal || phase !== 'playing') return
       if (e.key === 'ArrowLeft') handleRotateSide(-1)
       else if (e.key === 'ArrowRight') handleRotateSide(1)
+      else if ((e.key === 'f' || e.key === 'F') && active && stnkHandoffByVehicle[active.id] === 'held') {
+        handleToggleStnkFlip()
+      } else if (e.key === 'Escape' && stnkInspect3D.zoom > 0) {
+        handleResetStnk3DView()
+      }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isStnkOpen, decisionModal, phase, handleRotateSide])
+  }, [
+    isStnkOpen,
+    decisionModal,
+    phase,
+    handleRotateSide,
+    active,
+    stnkHandoffByVehicle,
+    stnkInspect3D.zoom,
+    handleToggleStnkFlip,
+    handleResetStnk3DView,
+  ])
 
   const showStnkModal = isStnkOpen && Boolean(active) && !feedback
   const activeMarks = active ? stnkMarksByVehicle[active.id] ?? {} : {}
@@ -233,6 +300,7 @@ export default function InspectionEnvironment() {
   const activeNote = active ? notesByVehicle[active.id] ?? '' : ''
   const activeDbChecked = active ? Boolean(dbCheckedByVehicle[active.id]) : false
   const activeSidesVisitedCount = active ? (sidesVisitedByVehicle[active.id]?.length ?? 1) : 1
+  const activeStnkStatus = active ? (stnkHandoffByVehicle[active.id] ?? 'none') : 'none'
   const dialogueNodes = active?.stnk ? buildOpeningDialogue(active.stnk) : null
   const activeDialogueOpen = Boolean(
     dialogue && active && dialogue.vehicleId === active.id && dialogue.open && !feedback && !showStnkModal && !decisionModal,
@@ -255,6 +323,10 @@ export default function InspectionEnvironment() {
     setNotesByVehicle({})
     setDbCheckedByVehicle({})
     setStnkOpenedByVehicle({})
+    setStnkHandoffByVehicle({})
+    setStnkInspect3D({ flipped: false, zoom: 0 })
+    sceneApiRef.current?.setStnkFlipped(false)
+    sceneApiRef.current?.setStnkZoom(0)
     setSidesVisitedByVehicle({})
     setIsFocused(false)
     sceneApiRef.current?.setFocusVehicle(false)
@@ -279,6 +351,10 @@ export default function InspectionEnvironment() {
   const handleOpenStnk = () => {
     if (!active) return
     setStnkOpenedByVehicle((prev) => ({ ...prev, [active.id]: true }))
+    if ((stnkHandoffByVehicle[active.id] ?? 'none') === 'none') {
+      setStnkHandoffByVehicle((prev) => ({ ...prev, [active.id]: 'handing' }))
+      sceneApiRef.current?.startStnkHandoff()
+    }
     setIsStnkOpen(true)
     audio.play('stnk')
     if (stnkSpokenRef.current !== active.id) {
@@ -316,6 +392,13 @@ export default function InspectionEnvironment() {
     if (!next) return
     setDialogue({ vehicleId: active.id, open: true, nodeId: next.id })
     say(next.npcLine, active.riderGender)
+    if (choice.id === 'ask_stnk') {
+      stnkSpokenRef.current = active.id
+      if ((stnkHandoffByVehicle[active.id] ?? 'none') === 'none') {
+        setStnkHandoffByVehicle((prev) => ({ ...prev, [active.id]: 'handing' }))
+        sceneApiRef.current?.startStnkHandoff()
+      }
+    }
   }
 
   const handleBackToOpeningDialogue = () => {
@@ -355,6 +438,9 @@ export default function InspectionEnvironment() {
 
     setDecisionModal(null)
     setDialogue(null)
+    setStnkInspect3D({ flipped: false, zoom: 0 })
+    sceneApiRef.current?.setStnkFlipped(false)
+    sceneApiRef.current?.setStnkZoom(0)
     setIsStnkOpen(false)
     setBookOpen(false)
     setGame((prev) => {
@@ -657,15 +743,18 @@ export default function InspectionEnvironment() {
             onClick={() => setShowStats((s) => !s)}
             className="rounded bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-amber-300 hover:bg-slate-700"
           >
-            {showStats ? 'Tutup Stats' : 'Stats'}
+            Stats
           </button>
         </div>
 
         {showStats && stats && (
           <div className="w-64 rounded-xl border border-slate-700/60 bg-slate-900/85 p-3 text-[11px] text-slate-200 shadow-lg backdrop-blur-sm">
-            <div className="mb-1.5 flex items-center justify-between font-semibold text-amber-400">
+            <div className="mb-1.5 flex items-center justify-between gap-2 font-semibold text-amber-400">
               <span>Optimasi Rendering</span>
-              <span className="text-slate-400">FOV {stats.fov}°</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-slate-400">FOV {stats.fov}°</span>
+                <CloseButton onClick={() => setShowStats(false)} title="Tutup Stats" size="sm" />
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-x-2 gap-y-1">
               <span className="text-slate-400">Draw Calls:</span>
@@ -720,14 +809,88 @@ export default function InspectionEnvironment() {
           riderName={active.riderName}
           vehicleId={active.id}
           node={currentDialogueNode}
+          stnkStatus={activeStnkStatus}
           onSelectChoice={handleSelectDialogueChoice}
           onBackToOpening={handleBackToOpeningDialogue}
           onOpenStnk={() => {
             handleCloseDialogue()
-            handleOpenStnk()
+            handleSetStnkZoom(1)
           }}
           onClose={handleCloseDialogue}
         />
+      )}
+
+      {/* Kontrol interaksi STNK 3D di tangan kiri (Tahap 4: balik, lihat dekat, perbesar) */}
+      {playing && active && !feedback && !showStnkModal && !decisionModal && !activeDialogueOpen && activeStnkStatus === 'held' && (
+        stnkInspect3D.zoom === 0 ? (
+          <div className="pointer-events-auto absolute bottom-28 left-4 z-20 flex items-center gap-2 rounded-xl border border-amber-400/50 bg-slate-900/90 px-3 py-2 text-xs text-slate-100 shadow-xl backdrop-blur-sm">
+            <span className="font-bold text-amber-300">STNK di Tangan Kiri</span>
+            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+              {stnkInspect3D.flipped ? 'Belakang' : 'Depan'}
+            </span>
+            <button
+              type="button"
+              onClick={() => handleSetStnkZoom(1)}
+              className="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 transition hover:bg-amber-300"
+            >
+              Lihat Dekat
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleStnkFlip}
+              className="rounded-lg border border-sky-400/50 bg-sky-500/15 px-2.5 py-1 text-[11px] font-bold text-sky-200 transition hover:bg-sky-500/25"
+              title="Balik STNK (tombol F)"
+            >
+              Balik
+            </button>
+          </div>
+        ) : (
+          <>
+            <div ref={stnkCloseRef} className="pointer-events-auto absolute z-30" style={{ opacity: 0 }}>
+              <CloseButton onClick={handleResetStnk3DView} title="Tutup tampilan zoom STNK (Esc)" size="lg" />
+            </div>
+            <div className="pointer-events-auto absolute bottom-28 left-1/2 z-20 flex w-max max-w-[94vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-amber-400/60 bg-slate-900/95 px-4 py-2.5 text-xs text-slate-100 shadow-2xl backdrop-blur-sm">
+              <span className="rounded-md bg-amber-500/20 px-2 py-1 font-bold text-amber-300 uppercase">
+                {stnkInspect3D.flipped ? 'Sisi Belakang' : 'Sisi Depan'}
+              </span>
+              <button
+                type="button"
+                onClick={handleToggleStnkFlip}
+                className="rounded-lg border border-sky-400/60 bg-sky-500/20 px-3 py-1.5 font-bold text-sky-200 transition hover:bg-sky-500/30"
+                title="Putar & balik sisi depan/belakang STNK (tombol F)"
+              >
+                ↻ Balik STNK (F)
+              </button>
+              <div className="flex items-center gap-1 rounded-lg bg-slate-800/90 p-1">
+                {[
+                  [1, 'Dekat'],
+                  [2, 'Perbesar'],
+                ].map(([lvl, label]) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => handleSetStnkZoom(lvl)}
+                    className={`rounded px-2.5 py-1 text-[11px] font-bold transition ${
+                      stnkInspect3D.zoom === lvl
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'text-slate-300 hover:bg-slate-700'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenStnk}
+                className="rounded-lg bg-emerald-500 px-3 py-1.5 font-extrabold text-slate-950 transition hover:bg-emerald-400"
+                title="Buka panel STNK 2D untuk menandai baris yang janggal"
+              >
+                Tandai Baris ({activeMarkedCount}/{STNK_FIELDS.length})
+              </button>
+            </div>
+          </>
+        )
       )}
 
       {/* Rider speech bubble (tetap di dekat kepala pengendara) */}

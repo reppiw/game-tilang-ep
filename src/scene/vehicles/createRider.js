@@ -190,6 +190,9 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
     standYaw: 0,
     speaking: false,
     gesture: 0,
+    docAction: 'none', // none | taking | extending
+    takeWeight: 0,
+    extendWeight: 0,
     clock: 0,
   }
 
@@ -199,13 +202,15 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
   function applyPose(e, time) {
     const hipX = THREE.MathUtils.lerp(ridePose.hipX, standPose.hipX, e)
     const hipY = THREE.MathUtils.lerp(ridePose.hipY, standPose.hipY, e) + Math.sin(time * 1.6) * 0.004 * e
-    let lean = THREE.MathUtils.lerp(ridePose.lean, standPose.lean, e)
+    let lean = THREE.MathUtils.lerp(ridePose.lean, standPose.lean, e) + state.extendWeight * 0.08 * e
     const handBase = new THREE.Vector3().lerpVectors(ridePose.hand, standPose.hand, e)
     const footBase = new THREE.Vector3().lerpVectors(ridePose.foot, standPose.foot, e)
 
     // Arm gesture while talking (right arm raised and moving)
     const g = state.gesture * e
     const gestureHand = new THREE.Vector3(0.3 + Math.sin(time * 5) * 0.03, 1.02 + Math.sin(time * 7) * 0.04, 0.2)
+    const takeHand = new THREE.Vector3(0.16, 1.02, 0.2)
+    const extendHand = new THREE.Vector3(0.56, 1.18, 0.1)
 
     // Make sure the arms can reach the grips: lean further forward when needed
     const reach = (UPPER_ARM + FOREARM) * 0.93
@@ -242,7 +247,11 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
       const shoulder = sh(arm.side)
       const target = handBase.clone()
       target.z = arm.side * Math.abs(handBase.z)
-      if (arm.side > 0 && g > 0.01) target.lerp(gestureHand, g)
+      if (arm.side > 0) {
+        if (g > 0.01) target.lerp(gestureHand, g)
+        if (state.takeWeight > 0.01) target.lerp(takeHand, state.takeWeight * e)
+        if (state.extendWeight > 0.01) target.lerp(extendHand, state.extendWeight * e)
+      }
       const { joint, end } = solveTwoBone(shoulder, target, UPPER_ARM, FOREARM, new THREE.Vector3(-0.3, -1, arm.side * 0.5))
       orient(arm.upper, shoulder, joint)
       orient(arm.lower, joint, end)
@@ -277,6 +286,9 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
     },
     setSpeaking(v) {
       state.speaking = Boolean(v)
+    },
+    setDocumentAction(action) {
+      state.docAction = action || 'none'
     },
     /** Rider climbs off and walks to `standPos`, turning to face `lookAt` (x, z). */
     startDismount(standPos, lookAt) {
@@ -313,6 +325,11 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
       const targetGesture = state.speaking && state.mode === 'standing' ? 1 : 0
       state.gesture += (targetGesture - state.gesture) * Math.min(1, 6 * dt)
 
+      const takeTarget = state.docAction === 'taking' && state.mode === 'standing' ? 1 : 0
+      const extendTarget = state.docAction === 'extending' && state.mode === 'standing' ? 1 : 0
+      state.takeWeight += (takeTarget - state.takeWeight) * Math.min(1, 8 * dt)
+      state.extendWeight += (extendTarget - state.extendWeight) * Math.min(1, 7 * dt)
+
       if (state.mode === 'riding') {
         group.position.copy(motor.position)
         group.rotation.copy(motor.rotation)
@@ -333,6 +350,10 @@ export function createRider({ category = 'matic', gender = 'L', seedKey = 'rider
       tmpHead.set(0, 0.3, 0)
       head.localToWorld(out.copy(tmpHead))
       return out
+    },
+    getRightHandWorld(out = new THREE.Vector3()) {
+      group.updateWorldMatrix(true, true)
+      return arms[1].hand.getWorldPosition(out)
     },
   }
 }

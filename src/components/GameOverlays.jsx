@@ -1,5 +1,6 @@
 import { ACTIONS, GAME_TODAY } from '../game/stnkData'
 import { SHIFT_SIZE, summarizeShiftPerformance } from '../game/scoring'
+import CloseButton from './CloseButton'
 
 const ACTION_STYLE = {
   loloskan: { ring: 'border-emerald-400', text: 'text-emerald-300', bg: 'bg-emerald-500/15' },
@@ -96,19 +97,15 @@ export function HelpModal({ onClose }) {
         className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="mb-3 text-lg font-bold">Panduan Keputusan</h2>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold">Panduan Keputusan</h2>
+          <CloseButton onClick={onClose} title="Tutup Panduan" />
+        </div>
         <RuleList />
         <p className="mt-3 text-xs text-slate-400">
           Bila ada beberapa kejanggalan, pilih yang paling berat: Amankan lebih berat dari Tilang.
           Tanggal hari ini: {GAME_TODAY}.
         </p>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-4 w-full rounded-lg bg-amber-400 py-2 text-sm font-bold text-slate-950 hover:bg-amber-300"
-        >
-          Mengerti
-        </button>
       </div>
     </div>
   )
