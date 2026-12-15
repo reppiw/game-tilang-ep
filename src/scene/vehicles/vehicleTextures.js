@@ -128,7 +128,7 @@ export function createVehicleTextures() {
     ctx.lineWidth = 4
     ctx.strokeRect(8, 8, w - 16, h - 16)
     ctx.fillStyle = '#38bdf8'
-    ctx.font = 'bold 42px monospace'
+    ctx.font = 'bold 42px "Cabin Sketch"'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('00 km/h', w / 2, h / 2)
@@ -141,11 +141,11 @@ export function createVehicleTextures() {
     ctx.lineWidth = 8
     ctx.strokeRect(8, 8, w - 16, h - 16)
     ctx.fillStyle = '#f8fafc'
-    ctx.font = 'bold 42px sans-serif'
+    ctx.font = 'bold 42px "Cabin Sketch"'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('B 3042 SIM', w / 2, h * 0.44)
-    ctx.font = 'bold 22px sans-serif'
+    ctx.font = 'bold 22px "Cabin Sketch"'
     ctx.fillStyle = '#cbd5e1'
     ctx.fillText('08 · 28', w / 2, h * 0.77)
   })

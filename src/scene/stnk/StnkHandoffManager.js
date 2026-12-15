@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { StnkDynamicTextureSet } from './StnkDynamicTexture'
+import stnkBackUrl from '../../assets/stnk-back.jpg'
 
 const BASE = import.meta.env.BASE_URL ?? '/'
 const STNK_MODEL_URL = `${BASE}models/STNK.glb`
@@ -107,6 +108,18 @@ export class StnkHandoffManager {
     this.tmpEuler = new THREE.Euler()
 
     this.loadStnkAsset()
+    this.loadBackDesignImage()
+  }
+
+  loadBackDesignImage() {
+    if (typeof Image === 'undefined') return
+    const img = new Image()
+    img.onload = () => {
+      if (this.disposed) return
+      this.dynamicTextures.setBackBaseImage(img)
+      this.onEvent?.({ type: 'stnk_textures_ready' })
+    }
+    img.src = stnkBackUrl
   }
 
   loadStnkAsset() {
@@ -127,7 +140,10 @@ export class StnkHandoffManager {
         if (frontMesh?.material) {
           const mat = Array.isArray(frontMesh.material) ? frontMesh.material[0] : frontMesh.material
           const baseImage = mat.map?.image ?? null
-          if (baseImage) this.dynamicTextures.setBaseImage(baseImage)
+          if (baseImage) {
+            this.dynamicTextures.setBaseImage(baseImage)
+            this.onEvent?.({ type: 'stnk_textures_ready' })
+          }
           mat.side = THREE.FrontSide
           mat.map = this.dynamicTextures.frontTexture
           mat.needsUpdate = true
@@ -206,6 +222,15 @@ export class StnkHandoffManager {
     this.zoomLevel = THREE.MathUtils.clamp(Number(level) || 0, 0, 2)
   }
 
+  getCanvasesForStnk(stnk = null) {
+    if (stnk) this.dynamicTextures.updateForStnk(stnk)
+    return {
+      frontCanvas: this.dynamicTextures.frontCanvas,
+      backCanvas: this.dynamicTextures.backCanvas,
+      ready: Boolean(this.dynamicTextures.baseImage && this.dynamicTextures.backBaseImage),
+    }
+  }
+
   isHitByRaycaster(raycaster) {
     if (this.state !== 'held' || !this.stnkRoot.visible) return false
     return raycaster.intersectObject(this.stnkRoot, true).length > 0
@@ -214,12 +239,32 @@ export class StnkHandoffManager {
   getTopRightScreen(w, h) {
     if (this.state !== 'held' || !this.stnkRoot.visible || this.zoomProgress < 0.05) return null
     this.stnkRoot.updateMatrixWorld(true)
-    this.tmpVecA.set(this.halfW, 0, -this.halfH).applyMatrix4(this.stnkRoot.matrixWorld).project(this.camera)
-    if (this.tmpVecA.z > 1) return null
-    return {
-      x: (this.tmpVecA.x * 0.5 + 0.5) * w,
-      y: (-this.tmpVecA.y * 0.5 + 0.5) * h,
+    const corners = [
+      [-this.halfW, -this.halfH],
+      [-this.halfW, this.halfH],
+      [this.halfW, -this.halfH],
+      [this.halfW, this.halfH],
+    ]
+    let topRight = null
+    let topRightScore = -Infinity
+
+    for (const [x, z] of corners) {
+      const projected = this.tmpVecA
+        .set(x, 0, z)
+        .applyMatrix4(this.modelHolder.matrixWorld)
+        .project(this.camera)
+      if (projected.z < -1 || projected.z > 1) continue
+
+      const screenX = (projected.x * 0.5 + 0.5) * w
+      const screenY = (-projected.y * 0.5 + 0.5) * h
+      const score = screenX / w - screenY / h
+      if (score > topRightScore) {
+        topRight = { x: screenX, y: screenY }
+        topRightScore = score
+      }
     }
+
+    return topRight
   }
 
   update(dt) {

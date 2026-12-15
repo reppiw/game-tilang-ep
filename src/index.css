@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Special+Elite&display=swap');
 @import "tailwindcss";
 
 @font-face {
@@ -31,8 +30,7 @@
   --teal: #4f7a78;
   --text: #f0e6cf;
   --muted: #a89a7c;
-  --ui: 'Cabin Sketch', 'Arial Narrow', system-ui, sans-serif;
-  --type: 'Special Elite', 'Courier New', monospace;
+  --ui: 'Cabin Sketch', system-ui, sans-serif;
   color-scheme: dark;
 }
 
@@ -52,8 +50,7 @@
   --color-muted: var(--muted);
 
   --font-sans: var(--ui);
-  --font-ui: var(--ui);
-  --font-type: var(--type);
+  --font-mono: var(--ui);
 }
 
 @layer base {

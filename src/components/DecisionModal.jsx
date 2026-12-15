@@ -37,6 +37,7 @@ export default function DecisionModal({
   sidesVisitedCount = 1,
   onToggleFinding,
   onNoteChange,
+  onCheckDatabase,
   onOpenStnk,
   onClose,
   onConfirm,
@@ -93,7 +94,10 @@ export default function DecisionModal({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  setActiveTab(tab.id)
+                  if (tab.id === 'database') onCheckDatabase?.()
+                }}
                 className={`flex items-center gap-1.5 rounded-t-lg border-b-2 px-3 py-2 text-xs font-bold transition ${
                   active
                     ? 'border-amber-400 bg-slate-800/90 text-amber-300'
@@ -224,7 +228,7 @@ export default function DecisionModal({
                 <div className="rounded-lg border border-slate-700/70 bg-slate-800/50 p-3 text-xs">
                   <div className="text-[10px] font-semibold text-slate-400 uppercase">Hasil Ukur Kapasitas Mesin</div>
                   <div className="mt-0.5 font-mono text-sm font-bold text-white">
-                    {engineChecked ? `${stnk.engineCc} CC` : 'Belum diukur (klik Cek Mesin di toolbar)'}
+                    {engineChecked ? `${stnk.engineCc} CC` : 'Belum diukur (buka Buku Pabrik lalu klik Cek Mesin)'}
                   </div>
                 </div>
                 <div className="rounded-lg border border-slate-700/70 bg-slate-800/50 p-3 text-xs">

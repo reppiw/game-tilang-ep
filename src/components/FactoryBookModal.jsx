@@ -3,7 +3,14 @@ import { FACTORY_BOOK } from '../game/factoryBook'
 import { audio } from '../audio/audioManager'
 import CloseButton from './CloseButton'
 
-export default function FactoryBookModal({ page, onPageChange, onClose }) {
+export default function FactoryBookModal({
+  page,
+  onPageChange,
+  onClose,
+  measuredCc,
+  engineChecked = false,
+  onCheckEngine,
+}) {
   const [pos, setPos] = useState({ x: 16, y: Math.max(16, window.innerHeight - 460) })
   const drag = useRef(null)
   const entry = FACTORY_BOOK[page]
@@ -81,6 +88,19 @@ export default function FactoryBookModal({ page, onPageChange, onClose }) {
         <span>{page + 1}/{FACTORY_BOOK.length}</span>
         <button type="button" disabled={page === FACTORY_BOOK.length - 1} onClick={() => flip(1)} className="rounded bg-amber-900 px-3 py-1 text-amber-50 disabled:opacity-30">
           Berikutnya ▶
+        </button>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 border-t border-stone-400/60 px-3 py-2 text-xs">
+        <span className="font-semibold">
+          {engineChecked ? `Hasil ukur: ${measuredCc} CC` : 'Ukur kapasitas mesin motor'}
+        </span>
+        <button
+          type="button"
+          onClick={onCheckEngine}
+          className="shrink-0 rounded bg-emerald-800 px-3 py-1 font-bold text-emerald-50 hover:bg-emerald-700"
+        >
+          Cek Mesin
         </button>
       </div>
     </div>

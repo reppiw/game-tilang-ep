@@ -335,9 +335,9 @@ export function buildCheckpointBooth(textures) {
     new THREE.MeshStandardMaterial({
       map: textures.monitorScreenMap,
       emissiveMap: textures.monitorScreenMap,
-      emissive: new THREE.Color('#7cd2ff'),
-      emissiveIntensity: 0.9,
-      roughness: 0.18,
+      emissive: new THREE.Color('#dbe4ee'),
+      emissiveIntensity: 0.45,
+      roughness: 0.34,
     }),
   )
   monScreen.position.set(0, 0.29, 0.028)

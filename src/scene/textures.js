@@ -154,13 +154,13 @@ export function createEnvironmentTextures() {
     ctx.fill()
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'
-    ctx.font = 'bold 42px sans-serif'
+    ctx.font = 'bold 42px "Cabin Sketch"'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('ZONA PERIKSA MOTOR', w / 2 - 10, 74)
 
     ctx.fillStyle = '#f2b705'
-    ctx.font = 'bold 54px sans-serif'
+    ctx.font = 'bold 54px "Cabin Sketch"'
     ctx.fillText('BERHENTI DI SINI', w / 2 - 10, h / 2)
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.65)'
@@ -300,13 +300,13 @@ export function createEnvironmentTextures() {
     ctx.strokeRect(8, 8, w - 16, h - 16)
 
     ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 64px sans-serif'
+    ctx.font = 'bold 64px "Cabin Sketch"'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('POS PEMERIKSAAN', w / 2, 78)
 
     ctx.fillStyle = '#f2b705'
-    ctx.font = 'bold 30px sans-serif'
+    ctx.font = 'bold 30px "Cabin Sketch"'
     ctx.fillText('PENERTIBAN & KESELAMATAN BERKENDARA', w / 2, 138)
   })
 
@@ -318,58 +318,126 @@ export function createEnvironmentTextures() {
     ctx.fillRect(0, h - 14, w, 14)
 
     ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 56px sans-serif'
+    ctx.font = 'bold 56px "Cabin Sketch"'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('JALUR PEMERIKSAAN RODA DUA', w / 2, h / 2)
   })
 
-  const monitorScreenMap = createCanvasTexture(registry, 512, 320, (ctx, w, h) => {
-    ctx.fillStyle = '#0e1b29'
+  const monitorScreenMap = createCanvasTexture(registry, 640, 400, (ctx, w, h) => {
+    ctx.fillStyle = '#111927'
     ctx.fillRect(0, 0, w, h)
 
-    ctx.fillStyle = '#1b3a57'
-    ctx.fillRect(0, 0, w, 42)
-    ctx.fillStyle = '#6ad1ff'
-    ctx.font = 'bold 20px monospace'
-    ctx.fillText('POS MONITOR // STANDBY', 18, 27)
+    ctx.fillStyle = '#1b283b'
+    ctx.fillRect(0, 0, w, 40)
+    ctx.fillStyle = '#334155'
+    ctx.fillRect(0, 40, w, 1)
 
-    ctx.strokeStyle = '#2d5c85'
-    ctx.lineWidth = 2
-    ctx.strokeRect(20, 62, 220, 110)
-    ctx.strokeRect(260, 62, 232, 110)
-    ctx.strokeRect(20, 190, 472, 106)
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#e2e8f0'
+    ctx.font = 'bold 16px "Cabin Sketch"'
+    ctx.fillText('SISTEM ADMINISTRASI POS PEMERIKSAAN', 18, 21)
 
-    ctx.fillStyle = '#4be38a'
-    ctx.beginPath()
-    ctx.arc(44, 92, 8, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.textAlign = 'right'
+    ctx.fillStyle = '#94a3b8'
+    ctx.font = 'bold 13px "Cabin Sketch"'
+    ctx.fillText('POS-01  |  ', w - 74, 21)
+    ctx.fillStyle = '#4ade80'
+    ctx.fillText('AKTIF', w - 18, 21)
 
-    ctx.fillStyle = '#d8ecff'
-    ctx.font = 'bold 18px monospace'
-    ctx.fillText('SISTEM POS AKTIF', 64, 98)
-    ctx.fillStyle = '#89b4d9'
-    ctx.font = '15px monospace'
-    ctx.fillText('LAMPU BAY  : ON', 36, 130)
-    ctx.fillText('KAMERA POS : READY', 36, 155)
+    const drawKvSection = (x, title, rows) => {
+      ctx.textAlign = 'left'
+      ctx.fillStyle = '#94a3b8'
+      ctx.font = 'bold 13px "Cabin Sketch"'
+      ctx.fillText(title, x, 66)
+      ctx.fillStyle = '#2c3a4f'
+      ctx.fillRect(x, 78, 272, 1)
 
-    ctx.fillStyle = '#f2b705'
-    ctx.font = 'bold 18px monospace'
-    ctx.fillText('AREA PEMERIKSAAN', 278, 98)
-    ctx.fillStyle = '#89b4d9'
-    ctx.font = '15px monospace'
-    ctx.fillText('JALUR  : TERBUKA', 278, 130)
-    ctx.fillText('STATUS : SIAGA', 278, 155)
-
-    ctx.strokeStyle = '#38bdf8'
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    for (let x = 36; x <= 474; x += 14) {
-      const y = 244 + Math.sin(x * 0.08) * 18
-      if (x === 36) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
+      rows.forEach(([label, val, valColor], idx) => {
+        const ry = 104 + idx * 28
+        ctx.fillStyle = '#94a3b8'
+        ctx.font = '14px "Cabin Sketch"'
+        ctx.fillText(label, x, ry)
+        ctx.fillStyle = valColor
+        ctx.font = 'bold 14px "Cabin Sketch"'
+        ctx.fillText(val, x + 132, ry)
+      })
     }
-    ctx.stroke()
+
+    drawKvSection(22, 'PERANGKAT POS', [
+      ['SISTEM POS  :', 'AKTIF', '#4ade80'],
+      ['LAMPU BAY   :', 'ON', '#e2e8f0'],
+      ['KAMERA POS  :', 'READY', '#e2e8f0'],
+    ])
+
+    ctx.fillStyle = '#253247'
+    ctx.fillRect(319, 58, 1, 120)
+
+    drawKvSection(342, 'AREA PEMERIKSAAN', [
+      ['JALUR       :', 'TERBUKA', '#e2e8f0'],
+      ['STATUS      :', 'SIAGA', '#eab308'],
+      ['TANGGAL     :', '15-06-2026', '#cbd5e1'],
+    ])
+
+    const tblX = 22
+    const tblY = 198
+    const tblW = w - 44
+    ctx.fillStyle = '#162032'
+    ctx.fillRect(tblX, tblY, tblW, 152)
+    ctx.strokeStyle = '#2c3a4f'
+    ctx.lineWidth = 1
+    ctx.strokeRect(tblX + 0.5, tblY + 0.5, tblW - 1, 151)
+
+    ctx.fillStyle = '#1e2c42'
+    ctx.fillRect(tblX + 1, tblY + 1, tblW - 2, 30)
+    ctx.fillStyle = '#cbd5e1'
+    ctx.font = 'bold 12px "Cabin Sketch"'
+    ctx.textAlign = 'left'
+    ctx.fillText('KODE', tblX + 14, tblY + 16)
+    ctx.fillText('PROSEDUR PEMERIKSAAN', tblX + 74, tblY + 16)
+    ctx.textAlign = 'right'
+    ctx.fillText('STATUS', tblX + tblW - 16, tblY + 16)
+
+    const steps = [
+      ['01', 'VERIFIKASI DOKUMEN STNK', 'SIAP', '#4ade80'],
+      ['02', 'PENCOCOKAN DATA & FISIK', 'SIAP', '#4ade80'],
+      ['03', 'PENETAPAN TINDAKAN PETUGAS', 'MENUNGGU', '#eab308'],
+    ]
+    steps.forEach(([code, desc, status, statusColor], idx) => {
+      const rowY = tblY + 32 + idx * 40
+      if (idx % 2 === 1) {
+        ctx.fillStyle = '#141d2d'
+        ctx.fillRect(tblX + 1, rowY, tblW - 2, 40)
+      }
+      ctx.fillStyle = '#243145'
+      ctx.fillRect(tblX + 1, rowY, tblW - 2, 1)
+
+      const cy = rowY + 21
+      ctx.textAlign = 'left'
+      ctx.fillStyle = '#64748b'
+      ctx.font = 'bold 13px "Cabin Sketch"'
+      ctx.fillText(code, tblX + 14, cy)
+      ctx.fillStyle = '#e2e8f0'
+      ctx.font = '14px "Cabin Sketch"'
+      ctx.fillText(desc, tblX + 74, cy)
+      ctx.textAlign = 'right'
+      ctx.fillStyle = statusColor
+      ctx.font = 'bold 13px "Cabin Sketch"'
+      ctx.fillText(status, tblX + tblW - 16, cy)
+    })
+
+    ctx.fillStyle = '#0d1420'
+    ctx.fillRect(0, h - 28, w, 28)
+    ctx.fillStyle = '#253247'
+    ctx.fillRect(0, h - 28, w, 1)
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#64748b'
+    ctx.font = '12px "Cabin Sketch"'
+    ctx.fillText('TERMINAL ADMINISTRASI  |  INPUT STANDBY', 18, h - 14)
+    ctx.textAlign = 'right'
+    ctx.fillStyle = '#94a3b8'
+    ctx.fillText('MODE: STANDBY', w - 18, h - 14)
   })
 
   const signWarningMap = createCanvasTexture(registry, 256, 256, (ctx, w, h) => {
@@ -383,10 +451,10 @@ export function createEnvironmentTextures() {
     ctx.translate(w / 2, h / 2)
     ctx.rotate(-Math.PI / 4)
     ctx.fillStyle = '#1a1a1a'
-    ctx.font = 'bold 34px sans-serif'
+    ctx.font = 'bold 34px "Cabin Sketch"'
     ctx.textAlign = 'center'
     ctx.fillText('PERIKSA', 0, -14)
-    ctx.font = 'bold 28px sans-serif'
+    ctx.font = 'bold 28px "Cabin Sketch"'
     ctx.fillText('PELAN', 0, 26)
     ctx.restore()
   })
@@ -400,7 +468,7 @@ export function createEnvironmentTextures() {
     ctx.arc(w / 2, h / 2, 108, 0, Math.PI * 2)
     ctx.stroke()
     ctx.fillStyle = '#141414'
-    ctx.font = 'bold 104px sans-serif'
+    ctx.font = 'bold 104px "Cabin Sketch"'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('20', w / 2, h / 2 + 4)
@@ -413,10 +481,10 @@ export function createEnvironmentTextures() {
     ctx.lineWidth = 10
     ctx.strokeRect(12, 12, w - 24, h - 24)
     ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 40px sans-serif'
+    ctx.font = 'bold 40px "Cabin Sketch"'
     ctx.textAlign = 'center'
     ctx.fillText('POS', w / 2, 76)
-    ctx.font = 'bold 34px sans-serif'
+    ctx.font = 'bold 34px "Cabin Sketch"'
     ctx.fillText('PERIKSA', w / 2, 126)
     ctx.fillText('MOTOR', w / 2, 174)
   })
@@ -428,7 +496,7 @@ export function createEnvironmentTextures() {
     ctx.lineWidth = 12
     ctx.strokeRect(14, 14, w - 28, h - 28)
     ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 68px sans-serif'
+    ctx.font = 'bold 68px "Cabin Sketch"'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('STOP', w / 2, h / 2)
@@ -441,7 +509,7 @@ export function createEnvironmentTextures() {
     ctx.lineWidth = 6
     ctx.strokeRect(8, 8, w - 16, h - 16)
     ctx.fillStyle = '#f8f5eb'
-    ctx.font = 'bold 42px sans-serif'
+    ctx.font = 'bold 42px "Cabin Sketch"'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('TOKO MAJU JAYA', w / 2, h / 2)
@@ -451,7 +519,7 @@ export function createEnvironmentTextures() {
     ctx.fillStyle = '#334155'
     ctx.fillRect(0, 0, w, h)
     ctx.fillStyle = '#f8fafc'
-    ctx.font = 'bold 36px sans-serif'
+    ctx.font = 'bold 36px "Cabin Sketch"'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('BALAI PELAYANAN', w / 2, h / 2)

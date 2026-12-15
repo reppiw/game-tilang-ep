@@ -8,6 +8,7 @@ import { createVehicleTextures } from './vehicles/vehicleTextures'
 import { VehicleQueueManager } from './vehicles/VehicleQueueManager'
 import { SceneOptimizer } from './optimization/SceneOptimizer'
 import { StnkHandoffManager } from './stnk/StnkHandoffManager'
+import { InspectionClipboardManager } from './clipboard/InspectionClipboardManager'
 
 
 const BOOTH_CAMERA_POS = new THREE.Vector3(0.0, 1.88, -7.25)
@@ -137,6 +138,7 @@ export function createInspectionScene(container, callbacks = {}) {
     onEvent,
   })
   const stnkHandoff = new StnkHandoffManager(scene, camera, queueManager, onEvent)
+  const clipboard = new InspectionClipboardManager(scene, camera)
   queueManager.resetTrialQueue()
 
   let isDragging = false
@@ -175,6 +177,25 @@ export function createInspectionScene(container, callbacks = {}) {
       ndcPointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
       ndcPointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1
       raycaster.setFromCamera(ndcPointer, camera)
+      if (clipboard.mode !== 'desk') {
+        if (clipboard.isOpen) {
+          const mark = clipboard.getFieldAt(raycaster)
+          if (mark) {
+            onEvent?.({
+              type: 'clipboard_field_clicked',
+              fieldKey: mark.fieldKey,
+              markType: mark.markType,
+              vehicleId: queueManager.getInspectingVehicle()?.id,
+            })
+          }
+        }
+        return
+      }
+      if (clipboard.isHit(raycaster)) {
+        const vehicleId = queueManager.getInspectingVehicle()?.id
+        if (vehicleId) onEvent?.({ type: 'clipboard_pickup', vehicleId })
+        return
+      }
       if (stnkHandoff.isHitByRaycaster(raycaster)) {
         onEvent?.({ type: 'stnk_clicked', vehicleId: queueManager.getInspectingVehicle()?.id })
       }
@@ -248,6 +269,7 @@ export function createInspectionScene(container, callbacks = {}) {
     currentFov += (targetFov - currentFov) * 0.14
     applyCameraOrientation()
     stnkHandoff.update(dt)
+    clipboard.update(dt)
 
     optimizer.update(camera)
     renderer.render(scene, camera)
@@ -280,8 +302,16 @@ export function createInspectionScene(container, callbacks = {}) {
     },
     resetStnkHandoff: () => stnkHandoff.reset(),
     getStnkHandoffState: () => stnkHandoff.state,
+    getStnkCanvases: (stnk) => stnkHandoff.getCanvasesForStnk(stnk),
     setStnkFlipped: (flipped) => stnkHandoff.setFlipped(flipped),
     setStnkZoom: (level) => stnkHandoff.setZoomLevel(level),
+    openClipboard: () => clipboard.open(),
+    closeClipboard: () => clipboard.close(),
+    setClipboardContent: (data, marks) => clipboard.setContent(data, marks),
+    projectClipboardTopRight: () => clipboard.getTopRightScreen(
+      container.clientWidth || window.innerWidth,
+      container.clientHeight || window.innerHeight,
+    ),
     projectStnkTopRight: () => {
       const w = container.clientWidth || window.innerWidth
       const h = container.clientHeight || window.innerHeight
@@ -311,6 +341,7 @@ export function createInspectionScene(container, callbacks = {}) {
 
       queueManager.clearAll()
       stnkHandoff.dispose()
+      clipboard.dispose()
       disposeObjectSubtree(scene)
       envTextures.dispose()
       vehicleTextures.dispose()

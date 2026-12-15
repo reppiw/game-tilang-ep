@@ -60,11 +60,11 @@ function createVehiclePlateTexture(plateText) {
   ctx.lineWidth = 8
   ctx.strokeRect(8, 8, 240, 112)
   ctx.fillStyle = '#f8fafc'
-  ctx.font = 'bold 40px sans-serif'
+  ctx.font = 'bold 40px "Cabin Sketch"'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(plateText, 128, 56)
-  ctx.font = 'bold 22px sans-serif'
+  ctx.font = 'bold 22px "Cabin Sketch"'
   ctx.fillStyle = '#cbd5e1'
   ctx.fillText('08 · 28', 128, 98)
 

@@ -5,8 +5,8 @@ const CANVAS_H = 461
 
 function fitText(ctx, text, maxWidth, fontSize = 18, weight = 'bold') {
   let size = fontSize
-  while (size > 11) {
-    ctx.font = `${weight} ${size}px monospace`
+  while (size > 10) {
+    ctx.font = `${weight} ${size}px "Cabin Sketch"`
     if (ctx.measureText(text).width <= maxWidth) break
     size -= 1
   }
@@ -30,6 +30,16 @@ function deriveColor(stnk) {
   const raw = stnk?.physical?.warna ?? 'HITAM'
   return raw.split('(')[0].split('+')[0].trim().toUpperCase()
 }
+
+function extractTaxDueDate(statusPajak, fallbackDate) {
+  const match = String(statusPajak ?? '').match(/\d{2}-\d{2}-\d{4}/)
+  return match ? match[0] : (fallbackDate ?? '-')
+}
+
+function fmtRupiah(num) {
+  return num.toLocaleString('id-ID')
+}
+
 export class StnkDynamicTextureSet {
   constructor() {
     this.frontCanvas = document.createElement('canvas')
@@ -53,6 +63,7 @@ export class StnkDynamicTextureSet {
     this.backTexture.anisotropy = 4
 
     this.baseImage = null
+    this.backBaseImage = null
     this.renderedKey = null
     this.lastStnk = null
   }
@@ -65,12 +76,20 @@ export class StnkDynamicTextureSet {
     }
   }
 
+  setBackBaseImage(image) {
+    this.backBaseImage = image ?? null
+    if (this.lastStnk) {
+      this.renderedKey = null
+      this.updateForStnk(this.lastStnk)
+    }
+  }
+
   updateForStnk(stnk) {
     if (!stnk?.data) return
     this.lastStnk = stnk
     const d = stnk.data
     const key = `${stnk.id}|${d.nomorRegistrasi}|${d.kapasitasMesin}|${d.tahunPembuatan}|${d.statusPajak}|${d.masaBerlaku}`
-    if (this.renderedKey === key && this.baseImage) return
+    if (this.renderedKey === key && this.baseImage && this.backBaseImage) return
     this.renderedKey = key
 
     this.renderFront(stnk)
@@ -115,13 +134,13 @@ export class StnkDynamicTextureSet {
     const isExpired = /MATI|TERLAMBAT/i.test(d.statusPajak)
     ctx.save()
     ctx.textAlign = 'center'
-    ctx.font = 'bold 13px monospace'
+    ctx.font = 'bold 13px "Cabin Sketch"'
     ctx.fillStyle = isExpired ? '#b91c1c' : '#047857'
     ctx.fillText(isExpired ? 'PAJAK MATI' : 'DISAHKAN', 1066, 278)
-    ctx.font = 'bold 11px monospace'
+    ctx.font = 'bold 11px "Cabin Sketch"'
     ctx.fillStyle = '#1e293b'
     ctx.fillText(stnk.samsatOffice.replace(/^SAMSAT\s+/i, ''), 1066, 297)
-    ctx.font = '11px monospace'
+    ctx.font = '11px "Cabin Sketch"'
     ctx.fillText(`REG ${stnk.regDateLabel}`, 1066, 314)
     ctx.restore()
   }
@@ -131,107 +150,79 @@ export class StnkDynamicTextureSet {
     const d = stnk.data
     const isTaxExpired = /MATI|TERLAMBAT/i.test(d.statusPajak)
 
-    const grad = ctx.createLinearGradient(0, 0, CANVAS_W, CANVAS_H)
-    grad.addColorStop(0, '#dff1eb')
-    grad.addColorStop(0.5, '#eff7ee')
-    grad.addColorStop(1, '#d7ecf4')
-    ctx.fillStyle = grad
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
-
-    ctx.strokeStyle = 'rgba(15, 118, 110, 0.08)'
-    ctx.lineWidth = 2
-    for (let x = -CANVAS_H; x < CANVAS_W + CANVAS_H; x += 28) {
-      ctx.beginPath()
-      ctx.moveTo(x, 0)
-      ctx.lineTo(x + CANVAS_H, CANVAS_H)
-      ctx.stroke()
+    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H)
+    if (this.backBaseImage) {
+      ctx.drawImage(this.backBaseImage, 0, 0, CANVAS_W, CANVAS_H)
+    } else {
+      ctx.fillStyle = '#f8f1dc'
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
     }
-    ctx.strokeStyle = '#0f766e'
-    ctx.lineWidth = 5
-    ctx.strokeRect(18, 18, CANVAS_W - 36, CANVAS_H - 36)
-
-    ctx.fillStyle = '#134e4a'
-    ctx.fillRect(36, 34, CANVAS_W - 72, 48)
-    ctx.fillStyle = '#f8fafc'
     ctx.textBaseline = 'middle'
     ctx.textAlign = 'left'
-    ctx.font = 'bold 22px sans-serif'
-    ctx.fillText('SURAT TANDA NOMOR KENDARAAN BERMOTOR — HALAMAN BELAKANG', 54, 58)
+
+    drawField(ctx, d.nomorRegistrasi, 264, 86, 440, 21, '#0f172a')
+    drawField(ctx, d.namaPemilik, 264, 121, 440, 18, '#111827')
+    drawField(ctx, deriveAddress(stnk), 264, 155, 440, 15, '#1f2937')
+
+    const specX = 258
+    const specW = 186
+    drawField(ctx, `${d.merek} ${d.tipe}`, specX, 191, specW, 14)
+    drawField(ctx, d.jenis, specX, 222, specW, 13)
+    drawField(ctx, d.tahunPembuatan, specX, 253, specW, 15)
+    drawField(ctx, d.kapasitasMesin, specX, 284, specW, 15)
+    drawField(ctx, deriveColor(stnk), specX, 315, specW, 14)
+    drawField(ctx, d.nomorRangka, specX, 346, 198, 12)
+    drawField(ctx, d.nomorMesin, specX, 377, 198, 13)
+
+    drawField(ctx, d.masaBerlaku, 264, 418, 145, 18, '#0f172a')
+    drawField(
+      ctx,
+      isTaxExpired ? 'PKB MATI' : 'PKB AKTIF',
+      415,
+      418,
+      105,
+      14,
+      isTaxExpired ? '#b91c1c' : '#047857',
+    )
+
+    const midX = 616
+    const midW = 114
+    const taxDueDate = extractTaxDueDate(d.statusPajak, stnk.regDateLabel)
+    drawField(ctx, taxDueDate, midX, 212, midW, 14, isTaxExpired ? '#b91c1c' : '#111827')
+    drawField(ctx, isTaxExpired ? 'TERTUNGGAK' : 'RP 0', midX, 251, midW, 13, isTaxExpired ? '#b91c1c' : '#111827')
+    drawField(ctx, isTaxExpired ? 'RP 32.000' : 'RP 0', midX, 289, midW, 13, isTaxExpired ? '#b91c1c' : '#111827')
+    drawField(ctx, '0812-XXXX-XXXX', midX, 327, midW, 12, '#334155')
+    drawField(ctx, '3275-XXXX-0001', midX, 365, midW, 12, '#334155')
+
+    const cc = Number.parseInt(d.kapasitasMesin, 10) || stnk.engineCc || 125
+    const pkbPokok = cc >= 150 ? 285000 : 195000
+    const swdklljPokok = 35000
+    const pkbDenda = isTaxExpired ? 71250 : 0
+    const swdklljDenda = isTaxExpired ? 32000 : 0
+    const totalPokok = pkbPokok + swdklljPokok
+    const totalDenda = pkbDenda + swdklljDenda
+    const grandTotal = totalPokok + totalDenda
+
+    const feeRows = [
+      ['0', '0', '0', 167],
+      [fmtRupiah(pkbPokok), fmtRupiah(pkbDenda), fmtRupiah(pkbPokok + pkbDenda), 193],
+      [fmtRupiah(swdklljPokok), fmtRupiah(swdklljDenda), fmtRupiah(swdklljPokok + swdklljDenda), 219],
+      ['0', '0', '0', 245],
+      ['0', '0', '0', 271],
+      [fmtRupiah(totalPokok), fmtRupiah(totalDenda), fmtRupiah(grandTotal), 297],
+    ]
+
     ctx.textAlign = 'right'
-    ctx.font = 'bold 16px monospace'
-    ctx.fillText(stnk.samsatOffice, CANVAS_W - 54, 58)
-
-    ctx.textAlign = 'left'
-    const rows = [
-      ['NOMOR REGISTRASI', d.nomorRegistrasi, '#0f172a'],
-      ['NAMA PEMILIK', d.namaPemilik, '#0f172a'],
-      ['MEREK / TIPE', `${d.merek} ${d.tipe}`, '#0f172a'],
-      ['TANGGAL PENDAFTARAN', stnk.regDateLabel, '#0f172a'],
-      ['MASA BERLAKU STNK', d.masaBerlaku, '#0f172a'],
-      ['STATUS PAJAK (PKB)', d.statusPajak, isTaxExpired ? '#b91c1c' : '#047857'],
-    ]
-
-    let y = 122
-    for (const [label, val, color] of rows) {
-      ctx.fillStyle = '#475569'
-      ctx.font = 'bold 14px sans-serif'
-      ctx.fillText(label, 54, y)
-      ctx.fillStyle = '#64748b'
-      ctx.fillText(':', 288, y)
-      fitText(ctx, val, 530, 19)
-      ctx.fillStyle = color
-      ctx.fillText(val, 306, y)
-      y += 46
-    }
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
-    ctx.fillRect(880, 108, 466, 298)
-    ctx.strokeStyle = '#64748b'
-    ctx.lineWidth = 2
-    ctx.strokeRect(880, 108, 466, 298)
-
-    ctx.fillStyle = '#0f172a'
-    ctx.font = 'bold 17px sans-serif'
-    ctx.fillText('CATATAN PENGESAHAN & KEWAJIBAN', 902, 138)
-
-    ctx.fillStyle = '#334155'
-    ctx.font = '15px sans-serif'
-    const notes = [
-      '1. STNK wajib dibawa saat mengoperasikan kendaraan.',
-      '2. Pengesahan pajak kendaraan dilakukan setiap 1 tahun.',
-      '3. Perpanjangan STNK dan TNKB wajib tiap 5 tahun.',
-      '4. Perubahan warna, mesin, atau identitas wajib lapor.',
-    ]
-    notes.forEach((line, idx) => {
-      ctx.fillText(line, 902, 176 + idx * 30)
+    feeRows.forEach(([pokok, sanksi, jumlah, ry], idx) => {
+      const isTotal = idx === feeRows.length - 1
+      ctx.font = `${isTotal ? 'bold ' : ''}13px "Cabin Sketch"`
+      ctx.fillStyle = '#0f172a'
+      ctx.fillText(pokok, 902, ry)
+      ctx.fillStyle = sanksi !== '0' ? '#b91c1c' : '#0f172a'
+      ctx.fillText(sanksi, 1072, ry)
+      ctx.fillStyle = isTotal && isTaxExpired ? '#b91c1c' : '#0f172a'
+      ctx.fillText(jumlah, 1246, ry)
     })
-
-    ctx.save()
-    ctx.translate(1255, 336)
-    ctx.rotate(-0.18)
-    ctx.strokeStyle = isTaxExpired ? 'rgba(185, 28, 28, 0.78)' : 'rgba(3, 105, 161, 0.78)'
-    ctx.lineWidth = 3
-    ctx.beginPath()
-    ctx.arc(0, 0, 48, 0, Math.PI * 2)
-    ctx.stroke()
-    ctx.textAlign = 'center'
-    ctx.fillStyle = isTaxExpired ? '#b91c1c' : '#0369a1'
-    ctx.font = 'bold 13px monospace'
-    ctx.fillText(isTaxExpired ? 'TUNGGAK' : 'SAH', 0, -14)
-    ctx.fillText('SAMSAT', 0, 4)
-    ctx.fillText('SIMULASI', 0, 22)
-    ctx.restore()
-
-    ctx.fillStyle = '#1e293b'
-    const bars = [4, 2, 3, 5, 2, 3, 4, 2, 2, 4, 3, 2, 5, 3, 2, 3, 4, 2, 3, 2, 4, 3, 2]
-    let bx = 902
-    for (let i = 0; i < bars.length; i += 1) {
-      const w = bars[i] * 2
-      if (i % 2 === 0) ctx.fillRect(bx, 326, w, 46)
-      bx += w + 4
-    }
-    ctx.font = 'bold 12px monospace'
-    ctx.fillText(d.nomorRangka, 902, 386)
   }
 
   dispose() {
