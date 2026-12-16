@@ -13,6 +13,8 @@ import FactoryBookModal from './FactoryBookModal'
 import DecisionModal from './DecisionModal'
 import DialoguePanel, { DialogueCard } from './DialoguePanel'
 import CloseButton from './CloseButton'
+import TutorialCoach from './TutorialCoach'
+import { TUTORIAL_STEPS, hasSeenTutorial, markTutorialSeen } from '../game/tutorial'
 import {
   FeedbackOverlay,
   ResultScreen,
@@ -51,6 +53,8 @@ export default function InspectionEnvironment() {
   const [progression, setProgression] = useState(loadProgression)
 
   const [phase, setPhase] = useState('start')
+  const [tutorialEnabled, setTutorialEnabled] = useState(() => !hasSeenTutorial())
+  const [tutorialStep, setTutorialStep] = useState(null)
   const [game, setGame] = useState(emptyGame)
   const [feedback, setFeedback] = useState(null)
   const [bookOpen, setBookOpen] = useState(false)
@@ -358,6 +362,7 @@ export default function InspectionEnvironment() {
     spawnedRef.current = 4
     setGame(emptyGame())
     audio.stopAmbient()
+    setTutorialStep(tutorialEnabled ? 0 : null)
     phaseRef.current = 'playing'
     sceneApiRef.current?.resetQueue()
     setPhase('playing')
@@ -557,6 +562,38 @@ export default function InspectionEnvironment() {
   }
 
   const playing = phase === 'playing'
+  const endTutorial = useCallback(() => {
+    markTutorialSeen()
+    setTutorialEnabled(false)
+    setTutorialStep(null)
+  }, [])
+
+  const tutorialStepDef = tutorialStep !== null ? TUTORIAL_STEPS[tutorialStep] : null
+  const tutorialCtx = {
+    handoff: activeStnkStatus,
+    stnkOpened: Boolean(active && stnkOpenedByVehicle[active.id]),
+    markedCount: activeMarkedCount,
+    sidesCount: activeSidesVisitedCount,
+    bookOpen,
+    engineChecked: engineCheckedId !== null && engineCheckedId === activeId,
+    decisionOpen: Boolean(decisionModal),
+    feedbackShown: Boolean(feedback),
+  }
+  const tutorialDone = Boolean(tutorialStepDef?.done(tutorialCtx))
+  const tutorialFeedbackJump = Boolean(feedback) && tutorialStep !== null && tutorialStep < TUTORIAL_STEPS.length
+  const tutorialAfterFeedback = !feedback && tutorialStep !== null && tutorialStep >= TUTORIAL_STEPS.length
+
+  useEffect(() => {
+    if (tutorialFeedbackJump) setTutorialStep(TUTORIAL_STEPS.length)
+    else if (tutorialDone) setTutorialStep((n) => (n === null ? n : n + 1))
+    else if (tutorialAfterFeedback) endTutorial()
+  }, [tutorialFeedbackJump, tutorialDone, tutorialAfterFeedback, tutorialStep, endTutorial])
+
+  const hl = (id) =>
+    tutorialStepDef?.highlight === id
+      ? 'animate-pulse ring-4 ring-amber-300 ring-offset-2 ring-offset-slate-950'
+      : ''
+
   const queueCount = queueState.vehicles.filter(
     (vehicle) => vehicle.status === 'waiting' || vehicle.status === 'approaching',
   ).length
@@ -630,7 +667,7 @@ export default function InspectionEnvironment() {
             <button
               type="button"
               onClick={handleOpenFactoryBook}
-              className="rounded-lg border border-sky-400/50 bg-sky-500/15 px-4 py-2 text-sm font-bold text-sky-100 transition hover:bg-sky-500/30"
+              className={`rounded-lg border border-sky-400/50 bg-sky-500/15 px-4 py-2 text-sm font-bold text-sky-100 transition hover:bg-sky-500/30 ${hl('book')}`}
             >
               Buku Pabrik
             </button>
@@ -644,7 +681,7 @@ export default function InspectionEnvironment() {
             <button
               type="button"
               onClick={handleOpenDecision}
-              className="rounded-lg bg-amber-400 px-5 py-2 text-sm font-extrabold text-slate-950 transition hover:bg-amber-300"
+              className={`rounded-lg bg-amber-400 px-5 py-2 text-sm font-extrabold text-slate-950 transition hover:bg-amber-300 ${hl('decide')}`}
             >
               Buat Keputusan
             </button>
@@ -780,6 +817,15 @@ export default function InspectionEnvironment() {
           progression={progression}
           onStart={startShift}
           onResetProgression={() => setProgression(resetProgression())}
+          tutorialEnabled={tutorialEnabled}
+          onTutorialChange={setTutorialEnabled}
+        />
+      )}
+      {playing && tutorialStep !== null && (
+        <TutorialCoach
+          step={tutorialStep}
+          onSkipStep={() => setTutorialStep((n) => (n === null ? n : n + 1))}
+          onEnd={endTutorial}
         />
       )}
       {phase === 'result' && (

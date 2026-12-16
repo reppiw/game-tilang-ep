@@ -32,10 +32,10 @@ export function buildOpeningDialogue(stnk) {
 
   const ownerReplyText =
     action === 'amankan'
-      ? `Atas nama ${owner}, Pak. ${stnk.lines.alasan}`
+      ? `Atas nama ${owner}, Pak.`
       : action === 'tilang'
-        ? `Motor ini atas nama ${owner}, Pak. ${stnk.lines.alasan}`
-        : `Kendaraan ini atas nama ${owner}, milik saya sendiri, Pak. ${stnk.lines.alasan}`
+        ? `Motor ini atas nama ${owner}, Pak.`
+        : `Kendaraan ini atas nama ${owner}, milik saya sendiri, Pak.`
 
   const waitReplyText =
     action === 'amankan'
@@ -60,6 +60,11 @@ export function buildOpeningDialogue(stnk) {
           nextNode: 'owner_response',
         },
         {
+          id: 'ask_explain',
+          label: 'Ada yang ingin Anda jelaskan soal motor atau surat-suratnya?',
+          nextNode: 'explain_response',
+        },
+        {
           id: 'wait_check',
           label: 'Mohon tunggu sebentar, saya akan memeriksa kendaraan Anda.',
           nextNode: 'wait_response',
@@ -75,6 +80,12 @@ export function buildOpeningDialogue(stnk) {
     owner_response: {
       id: 'owner_response',
       npcLine: { id: `${stnk.id}_owner`, text: ownerReplyText },
+      canOpenStnk: false,
+      choices: [],
+    },
+    explain_response: {
+      id: 'explain_response',
+      npcLine: lines.alasan,
       canOpenStnk: false,
       choices: [],
     },

@@ -29,7 +29,7 @@ function RuleList() {
   )
 }
 
-export function StartScreen({ progression, onStart, onResetProgression }) {
+export function StartScreen({ progression, onStart, onResetProgression, tutorialEnabled, onTutorialChange }) {
   const day = progression?.day ?? 1
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
@@ -84,6 +84,19 @@ export function StartScreen({ progression, onStart, onResetProgression }) {
         >
           Mulai Hari Kerja #{day}
         </button>
+        {onTutorialChange && (
+          <label className="mt-3 flex cursor-pointer items-center gap-2 rounded-lg border border-slate-700 bg-slate-950/50 px-3 py-2 text-xs text-slate-200">
+            <input
+              type="checkbox"
+              checked={Boolean(tutorialEnabled)}
+              onChange={(e) => onTutorialChange(e.target.checked)}
+              className="h-4 w-4 accent-amber-400"
+            />
+            <span>
+              <b className="text-white">Main dengan panduan tutorial</b> (dipandu langkah demi langkah di motor pertama, bisa dilewati kapan saja)
+            </span>
+          </label>
+        )}
         <p className="mt-2 text-center text-[11px] text-slate-500">Nyalakan suara untuk pengalaman terbaik.</p>
       </div>
     </div>
