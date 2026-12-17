@@ -21,6 +21,21 @@ const MAX_FOV = 56
 const MAX_YAW_OFFSET = 0.34
 const MAX_PITCH_OFFSET = 0.16
 
+const SMALL_CASTER_RADIUS = 0.35
+const SMALL_VEHICLE_CASTER_RADIUS = 0.2
+
+function trimSmallShadowCasters(root, minRadius = SMALL_CASTER_RADIUS) {
+  const worldScale = new THREE.Vector3()
+  root.updateWorldMatrix(true, true)
+  root.traverse((obj) => {
+    if (!obj.isMesh || obj.isInstancedMesh || !obj.castShadow) return
+    if (!obj.geometry.boundingSphere) obj.geometry.computeBoundingSphere()
+    obj.getWorldScale(worldScale)
+    const radius = obj.geometry.boundingSphere.radius * Math.max(worldScale.x, worldScale.y, worldScale.z)
+    if (radius < minRadius) obj.castShadow = false
+  })
+}
+
 function disposeObjectSubtree(root) {
   root.traverse((obj) => {
     if (obj.geometry) {
@@ -78,10 +93,12 @@ export function createInspectionScene(container, callbacks = {}) {
   applyCameraOrientation()
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  const maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
+  const MIN_PIXEL_RATIO = 0.7
+  renderer.setPixelRatio(maxPixelRatio)
   renderer.setSize(initialWidth, initialHeight)
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.06
   renderer.domElement.style.display = 'block'
@@ -127,10 +144,12 @@ export function createInspectionScene(container, callbacks = {}) {
   const boomPivot = propsGroup.userData.boomPivot
 
   scene.add(buildSurroundings(envTextures, optimizer))
+  trimSmallShadowCasters(scene)
 
   const vehicleLayer = new THREE.Group()
   vehicleLayer.name = 'InspectionVehicleLayer'
   scene.add(vehicleLayer)
+  vehicleLayer.addEventListener('childadded', (e) => trimSmallShadowCasters(e.child, SMALL_VEHICLE_CASTER_RADIUS))
 
   const queueManager = new VehicleQueueManager(vehicleLayer, vehicleTextures, {
     queueSpacing: 3.2,
@@ -141,6 +160,9 @@ export function createInspectionScene(container, callbacks = {}) {
   const clipboard = new InspectionClipboardManager(scene, camera)
   queueManager.resetTrialQueue()
 
+  const STNK_ROTATE_SPEED = 0.012
+  const VEHICLE_ROTATE_SPEED = 0.01
+  let vehicleInspect = false
   let isDragging = false
   let downX = 0
   let downY = 0
@@ -163,6 +185,15 @@ export function createInspectionScene(container, callbacks = {}) {
     const dy = e.clientY - lastPointerY
     lastPointerX = e.clientX
     lastPointerY = e.clientY
+
+    if (stnkHandoff.isInspecting()) {
+      stnkHandoff.rotateBy(dx * STNK_ROTATE_SPEED, dy * STNK_ROTATE_SPEED)
+      return
+    }
+    if (vehicleInspect) {
+      queueManager.rotateInspectBy(dx * VEHICLE_ROTATE_SPEED)
+      return
+    }
 
     yawOffset = THREE.MathUtils.clamp(yawOffset + dx * 0.0022, -MAX_YAW_OFFSET, MAX_YAW_OFFSET)
     pitchOffset = THREE.MathUtils.clamp(pitchOffset + dy * 0.0018, -MAX_PITCH_OFFSET, MAX_PITCH_OFFSET)
@@ -191,19 +222,27 @@ export function createInspectionScene(container, callbacks = {}) {
         }
         return
       }
-      if (clipboard.isHit(raycaster)) {
-        const vehicleId = queueManager.getInspectingVehicle()?.id
-        if (vehicleId) onEvent?.({ type: 'clipboard_pickup', vehicleId })
+      const inspectingVehicleId = queueManager.getInspectingVehicle()?.id
+      if (stnkHandoff.isHitByRaycaster(raycaster)) {
+        onEvent?.({ type: 'stnk_clicked', vehicleId: inspectingVehicleId })
         return
       }
-      if (stnkHandoff.isHitByRaycaster(raycaster)) {
-        onEvent?.({ type: 'stnk_clicked', vehicleId: queueManager.getInspectingVehicle()?.id })
+      if (clipboard.isHit(raycaster)) {
+        if (inspectingVehicleId) onEvent?.({ type: 'clipboard_pickup', vehicleId: inspectingVehicleId })
+        return
+      }
+      if (inspectingVehicleId && queueManager.isActiveVehicleHit(raycaster)) {
+        onEvent?.({ type: 'vehicle_clicked', vehicleId: inspectingVehicleId })
       }
     }
   }
 
   const handleWheel = (e) => {
     e.preventDefault()
+    if (stnkHandoff.isInspecting()) {
+      stnkHandoff.zoomBy(-e.deltaY * 0.0015)
+      return
+    }
     targetFov = THREE.MathUtils.clamp(targetFov + e.deltaY * 0.015, MIN_FOV, MAX_FOV)
   }
 
@@ -212,6 +251,37 @@ export function createInspectionScene(container, callbacks = {}) {
   window.addEventListener('pointermove', handlePointerMove)
   window.addEventListener('pointerup', handlePointerUp)
   dom.addEventListener('wheel', handleWheel, { passive: false })
+
+  let frameTimeSum = 0
+  let frameCount = 0
+  let cooldown = 3
+  const applyPixelRatio = (ratio) => {
+    renderer.setPixelRatio(ratio)
+    renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight)
+  }
+  const adaptResolution = (dt) => {
+    if (dt > 1) return
+    frameTimeSum += dt
+    frameCount += 1
+    if (frameTimeSum < 1.5) return
+    const avgMs = (frameTimeSum / frameCount) * 1000
+    frameTimeSum = 0
+    frameCount = 0
+    if (cooldown > 0) {
+      cooldown -= 1
+      return
+    }
+    const current = renderer.getPixelRatio()
+    if (avgMs > 26 && current > MIN_PIXEL_RATIO) {
+      const next = Math.max(MIN_PIXEL_RATIO, Math.round(current * 0.8 * 100) / 100)
+      applyPixelRatio(next)
+      if (next <= MIN_PIXEL_RATIO && sunLight.castShadow) sunLight.castShadow = false
+      cooldown = 2
+    } else if (avgMs < 15 && current < maxPixelRatio) {
+      applyPixelRatio(Math.min(maxPixelRatio, Math.round(current * 1.15 * 100) / 100))
+      cooldown = 4
+    }
+  }
 
   const handleResize = () => {
     const width = container.clientWidth || window.innerWidth
@@ -257,6 +327,7 @@ export function createInspectionScene(container, callbacks = {}) {
     const dt = clock.getDelta()
     const elapsed = clock.elapsedTime
 
+    adaptResolution(dt)
     queueManager.update(dt)
 
     if (boomPivot) {
@@ -307,15 +378,14 @@ export function createInspectionScene(container, callbacks = {}) {
     setStnkZoom: (level) => stnkHandoff.setZoomLevel(level),
     openClipboard: () => clipboard.open(),
     closeClipboard: () => clipboard.close(),
-    setClipboardContent: (data, marks) => clipboard.setContent(data, marks),
+    setClipboardContent: (marks) => clipboard.setContent(marks),
     projectClipboardTopRight: () => clipboard.getTopRightScreen(
       container.clientWidth || window.innerWidth,
       container.clientHeight || window.innerHeight,
     ),
-    projectStnkTopRight: () => {
-      const w = container.clientWidth || window.innerWidth
-      const h = container.clientHeight || window.innerHeight
-      return stnkHandoff.getTopRightScreen(w, h)
+    setVehicleInspect: (enabled) => {
+      vehicleInspect = Boolean(enabled)
+      setFocusVehicle(vehicleInspect)
     },
     setQueueSpacing: (spacing) => queueManager.setQueueSpacing(spacing),
     rotateInspectSide: (delta) => queueManager.rotateInspectSide(delta),

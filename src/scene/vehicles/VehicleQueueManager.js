@@ -265,7 +265,33 @@ export class VehicleQueueManager {
     this.emitState(true)
   }
 
-  
+  rotateInspectBy(deltaYaw) {
+    const current = this.getInspectingVehicle()
+    if (!current) return
+    const group = current.model.group
+    group.rotation.y = normalizeAngle(group.rotation.y + deltaYaw)
+    current.targetYaw = group.rotation.y
+    let nearest = current.inspectSide
+    let nearestDiff = Infinity
+    INSPECT_SIDES.forEach((side, index) => {
+      const diff = Math.abs(normalizeAngle(group.rotation.y - side.angle))
+      if (diff < nearestDiff) {
+        nearestDiff = diff
+        nearest = index
+      }
+    })
+    if (nearest !== current.inspectSide) {
+      current.inspectSide = nearest
+      this.emitState(true)
+    }
+  }
+
+  isActiveVehicleHit(raycaster) {
+    const current = this.getInspectingVehicle()
+    if (!current) return false
+    return raycaster.intersectObject(current.model.group, true).length > 0
+  }
+
   completeCurrentAndCallNext() {
     const current = this.getInspectingVehicle()
     if (!current) return false

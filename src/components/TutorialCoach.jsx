@@ -20,7 +20,7 @@ export default function TutorialCoach({ step, onSkipStep, onEnd }) {
   }
 
   return (
-    <div className="pointer-events-auto absolute top-24 left-3 z-[70] w-72 max-w-[calc(100vw-1.5rem)] rounded-xl border border-amber-400/50 bg-slate-900/95 p-3.5 text-slate-100 shadow-2xl backdrop-blur-sm">
+    <div className="pointer-events-auto absolute top-24 left-3 z-[70] max-h-[calc(100vh-7rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl border border-amber-400/50 bg-slate-900/95 p-3.5 text-slate-100 shadow-2xl backdrop-blur-sm">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[10px] font-bold tracking-[0.2em] text-amber-400 uppercase">
           Tutorial {finished ? 'selesai' : `${step + 1}/${total}`}
@@ -60,6 +60,18 @@ export default function TutorialCoach({ step, onSkipStep, onEnd }) {
         <>
           <h3 className="mt-3 text-sm font-extrabold">{current.title}</h3>
           <p className="mt-1 text-xs leading-relaxed text-slate-300">{current.body}</p>
+          {current.actions?.length > 0 && (
+            <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-slate-100 marker:font-bold marker:text-amber-400">
+              {current.actions.map((action) => (
+                <li key={action}>{action}</li>
+              ))}
+            </ol>
+          )}
+          {current.note && (
+            <p className="mt-2 rounded-lg border border-sky-500/30 bg-sky-500/10 p-2 text-[11px] leading-relaxed text-sky-100">
+              {current.note}
+            </p>
+          )}
           <div className="mt-3 flex gap-2">
             <button
               type="button"

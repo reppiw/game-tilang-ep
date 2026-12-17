@@ -6,7 +6,7 @@ export const ACTIONS = {
   loloskan: {
     label: 'Pemeriksaan Selesai',
     fullLabel: 'Pemeriksaan selesai dan tidak ditemukan ketidaksesuaian.',
-    hint: 'Dokumen, database, & fisik sesuai (termasuk modifikasi legal)',
+    hint: 'Dokumen, data pabrik, & fisik sesuai (termasuk modifikasi legal)',
     icon: '✅',
   },
   tilang: {
@@ -29,7 +29,7 @@ export const INSPECTION_FINDINGS = [
   { key: 'ccFisikBeda', label: 'Kapasitas mesin fisik berbeda (indikasi bore up)', category: 'fisik' },
   { key: 'modifMelanggar', label: 'Modifikasi melanggar aturan (knalpot bising / strobo)', category: 'fisik' },
   { key: 'rangkaMesinJanggal', label: 'Nomor rangka/mesin tidak lengkap atau janggal', category: 'fisik' },
-  { key: 'dataDbTidakCocok', label: 'Data STNK tidak cocok dengan database pabrik/Samsat', category: 'database' },
+  { key: 'dataDbTidakCocok', label: 'Data STNK tidak cocok dengan buku data pabrik', category: 'pabrik' },
   { key: 'masaBerlakuHabis', label: 'Pajak atau masa berlaku STNK sudah kedaluwarsa', category: 'dokumen' },
 ]
 
@@ -56,7 +56,7 @@ export const STNK_VARIATIONS = [
       action: 'loloskan',
       flawFields: [],
       expectedFindings: [],
-      reason: 'Semua data STNK sesuai dengan database Samsat dan spesifikasi pabrik. Pelat nomor, jenis fisik, serta pajak dan STNK masih aktif.',
+      reason: 'Semua data STNK sesuai dengan spesifikasi pabrik. Pelat nomor, jenis fisik, serta pajak dan STNK masih aktif.',
       education: 'Kendaraan dengan dokumen lengkap, pajak aktif, dan kondisi fisik sesuai spesifikasi pabrik dinyatakan layak jalan tanpa pelanggaran.',
     },
     physical: {
@@ -224,8 +224,8 @@ export const STNK_VARIATIONS = [
       action: 'loloskan',
       flawFields: [],
       expectedFindings: [],
-      reason: 'Data STNK lengkap, cocok dengan database pabrik, pelat nomor sesuai fisik, dan masa berlaku STNK serta pajak masih aktif.',
-      education: 'Jika seluruh hasil pencocokan dokumen, database, dan inspeksi fisik sesuai tanpa penyimpangan, pemeriksaan dinyatakan selesai.',
+      reason: 'Data STNK lengkap, cocok dengan buku data pabrik, pelat nomor sesuai fisik, dan masa berlaku STNK serta pajak masih aktif.',
+      education: 'Jika seluruh hasil pencocokan dokumen, buku data pabrik, dan inspeksi fisik sesuai tanpa penyimpangan, pemeriksaan dinyatakan selesai.',
     },
     physical: {
       warna: 'Hitam Silver (Cat Asli)',
@@ -267,7 +267,7 @@ export const STNK_VARIATIONS = [
       flawFields: [],
       expectedFindings: [],
       reason: 'Tipe, jenis, tahun pembuatan, nomor rangka, dan masa berlaku semuanya wajar dan cocok dengan motor sport yang diperiksa.',
-      education: 'Pemeriksaan menyeluruh mencakup kecocokan STNK, database pabrik, dan kondisi fisik. Jika semua sesuai, pengendara dapat melanjutkan perjalanan.',
+      education: 'Pemeriksaan menyeluruh mencakup kecocokan STNK, buku data pabrik, dan kondisi fisik. Jika semua sesuai, pengendara dapat melanjutkan perjalanan.',
     },
     physical: {
       warna: 'Merah Putih (Cat Asli)',
@@ -518,7 +518,7 @@ export const STNK_VARIATIONS = [
       action: 'loloskan',
       flawFields: [],
       expectedFindings: [],
-      reason: 'Seluruh data STNK cocok dengan database dan fisik motor. Lampu utama LED ber-SNI yang terpasang masih sesuai ketentuan dan tidak menyilaukan.',
+      reason: 'Seluruh data STNK cocok dengan buku data pabrik dan fisik motor. Lampu utama LED ber-SNI yang terpasang masih sesuai ketentuan dan tidak menyilaukan.',
       education: 'Penggantian lampu dengan LED ber-SNI yang memiliki fokus cahaya standar (bukan strobo/rotator dan tidak menyilaukan pengendara lain) bukanlah pelanggaran lalu lintas.',
     },
     physical: {

@@ -71,7 +71,10 @@ export class StnkHandoffManager {
     this.activeVehicleId = null
     this.disposed = false
     this.flipped = false
-    this.flipProgress = 0
+    this.yaw = 0
+    this.pitch = 0
+    this.yawTarget = 0
+    this.pitchTarget = 0
     this.zoomLevel = 0
     this.zoomProgress = 0
     this.halfW = 0.115
@@ -205,9 +208,13 @@ export class StnkHandoffManager {
     this.timer = 0
     this.activeVehicleId = null
     this.flipped = false
-    this.flipProgress = 0
+    this.yaw = 0
+    this.pitch = 0
+    this.yawTarget = 0
+    this.pitchTarget = 0
     this.zoomLevel = 0
     this.zoomProgress = 0
+    this.modelHolder.rotation.x = 0
     this.modelHolder.rotation.z = 0
     this.stnkRoot.scale.setScalar(1)
     this.stnkRoot.visible = false
@@ -216,10 +223,32 @@ export class StnkHandoffManager {
 
   setFlipped(flipped) {
     this.flipped = Boolean(flipped)
+    this.yawTarget = this.flipped ? Math.PI : 0
+    this.pitchTarget = 0
   }
 
   setZoomLevel(level) {
     this.zoomLevel = THREE.MathUtils.clamp(Number(level) || 0, 0, 2)
+    if (this.zoomLevel === 0) {
+      this.flipped = false
+      this.yawTarget = 0
+      this.pitchTarget = 0
+    }
+  }
+
+  isInspecting() {
+    return this.state === 'held' && this.zoomLevel > 0
+  }
+
+  rotateBy(deltaYaw, deltaPitch) {
+    if (!this.isInspecting()) return
+    this.yawTarget += deltaYaw
+    this.pitchTarget += deltaPitch
+  }
+
+  zoomBy(delta) {
+    if (!this.isInspecting()) return
+    this.zoomLevel = THREE.MathUtils.clamp(this.zoomLevel + delta, 1, 2)
   }
 
   getCanvasesForStnk(stnk = null) {
@@ -236,37 +265,6 @@ export class StnkHandoffManager {
     return raycaster.intersectObject(this.stnkRoot, true).length > 0
   }
 
-  getTopRightScreen(w, h) {
-    if (this.state !== 'held' || !this.stnkRoot.visible || this.zoomProgress < 0.05) return null
-    this.stnkRoot.updateMatrixWorld(true)
-    const corners = [
-      [-this.halfW, -this.halfH],
-      [-this.halfW, this.halfH],
-      [this.halfW, -this.halfH],
-      [this.halfW, this.halfH],
-    ]
-    let topRight = null
-    let topRightScore = -Infinity
-
-    for (const [x, z] of corners) {
-      const projected = this.tmpVecA
-        .set(x, 0, z)
-        .applyMatrix4(this.modelHolder.matrixWorld)
-        .project(this.camera)
-      if (projected.z < -1 || projected.z > 1) continue
-
-      const screenX = (projected.x * 0.5 + 0.5) * w
-      const screenY = (-projected.y * 0.5 + 0.5) * h
-      const score = screenX / w - screenY / h
-      if (score > topRightScore) {
-        topRight = { x: screenX, y: screenY }
-        topRightScore = score
-      }
-    }
-
-    return topRight
-  }
-
   update(dt) {
     const clampedDt = Math.min(dt, 0.05)
     this.clock += clampedDt
@@ -277,9 +275,12 @@ export class StnkHandoffManager {
     const targetZoom = this.state === 'held' ? this.zoomLevel : 0
     this.zoomProgress += (targetZoom - this.zoomProgress) * Math.min(1, 9.0 * clampedDt)
 
-    const targetFlip = this.state === 'held' && this.flipped ? 1 : 0
-    this.flipProgress += (targetFlip - this.flipProgress) * Math.min(1, 9.0 * clampedDt)
-    this.modelHolder.rotation.z = easeInOut(THREE.MathUtils.clamp(this.flipProgress, 0, 1)) * Math.PI
+    const inspecting = this.isInspecting()
+    const rotateLerp = Math.min(1, 14.0 * clampedDt)
+    this.yaw += ((inspecting ? this.yawTarget : 0) - this.yaw) * rotateLerp
+    this.pitch += ((inspecting ? this.pitchTarget : 0) - this.pitch) * rotateLerp
+    this.modelHolder.rotation.z = this.yaw
+    this.modelHolder.rotation.x = this.pitch
 
     const z1 = Math.min(this.zoomProgress, 1)
     const z2 = Math.max(this.zoomProgress - 1, 0)

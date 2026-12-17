@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createInspectionScene } from '../scene/createInspectionScene'
 import { INSPECT_SIDES } from '../scene/vehicles/VehicleQueueManager'
-import { GAME_TODAY, STNK_FIELDS } from '../game/stnkData'
 import { SHIFT_SIZE, judgeDecision, summarizeShiftPerformance } from '../game/scoring'
 import { loadProgression, resetProgression, saveShiftProgression } from '../game/progression'
-import { buildOpeningDialogue, getReactionLine, getRiderLines } from '../game/riderDialog'
+import { buildOpeningDialogue, getReactionLine } from '../game/riderDialog'
 import { FACTORY_BOOK } from '../game/factoryBook'
 import { audio } from '../audio/audioManager'
 import topHudImage from '../assets/atas.png'
-import StnkDocumentModal from './StnkDocumentModal'
 import FactoryBookModal from './FactoryBookModal'
 import DecisionModal from './DecisionModal'
 import DialoguePanel, { DialogueCard } from './DialoguePanel'
@@ -37,16 +35,13 @@ export default function InspectionEnvironment() {
   const containerRef = useRef(null)
   const sceneApiRef = useRef(null)
   const bubbleRef = useRef(null)
-  const stnkCloseRef = useRef(null)
   const clipboardCloseRef = useRef(null)
+  const vehicleInspectRef = useRef(false)
 
   const [queueState, setQueueState] = useState({ queueSpacing: 3.2, activeVehicle: null, vehicles: [] })
-  const [isStnkOpen, setIsStnkOpen] = useState(false)
+  const [vehicleInspect, setVehicleInspect] = useState(false)
   const [clipboardOpen, setClipboardOpen] = useState(false)
   const [stnkMarksByVehicle, setStnkMarksByVehicle] = useState({})
-  const [findingsByVehicle, setFindingsByVehicle] = useState({})
-  const [notesByVehicle, setNotesByVehicle] = useState({})
-  const [dbCheckedByVehicle, setDbCheckedByVehicle] = useState({})
   const [stnkOpenedByVehicle, setStnkOpenedByVehicle] = useState({})
   const [sidesVisitedByVehicle, setSidesVisitedByVehicle] = useState({})
   const [decisionModal, setDecisionModal] = useState(null)
@@ -64,14 +59,11 @@ export default function InspectionEnvironment() {
   const [dialogue, setDialogue] = useState(null)
   const [stnkHandoffByVehicle, setStnkHandoffByVehicle] = useState({})
   const [stnkInspect3D, setStnkInspect3D] = useState({ flipped: false, zoom: 0 })
-  const [stnkTexRevision, setStnkTexRevision] = useState(0)
 
   const phaseRef = useRef('start')
   const spawnedRef = useRef(SHIFT_SIZE)
   const greetedRef = useRef(null)
-  const stnkSpokenRef = useRef(null)
   const speechToken = useRef(0)
-  const isStnkOpenRef = useRef(false)
   const gameRef = useRef(game)
   const sayRef = useRef(null)
 
@@ -79,8 +71,8 @@ export default function InspectionEnvironment() {
     phaseRef.current = phase
   }, [phase])
   useEffect(() => {
-    isStnkOpenRef.current = isStnkOpen
-  }, [isStnkOpen])
+    vehicleInspectRef.current = vehicleInspect
+  }, [vehicleInspect])
   useEffect(() => {
     gameRef.current = game
   }, [game])
@@ -102,13 +94,12 @@ export default function InspectionEnvironment() {
             setDialogue({ vehicleId: evt.vehicleId, open: true, nodeId: 'opening' })
             sayRef.current?.(nodes.opening.npcLine, evt.gender)
           }
-          if (evt.type === 'stnk_textures_ready') {
-            setStnkTexRevision((v) => v + 1)
-          }
           if (evt.type === 'stnk_held') {
             setStnkHandoffByVehicle((prev) => ({ ...prev, [evt.vehicleId]: 'held' }))
           }
           if (evt.type === 'stnk_clicked' && evt.vehicleId) {
+            sceneApiRef.current?.setVehicleInspect(false)
+            setVehicleInspect(false)
             setDialogue((prev) => (prev ? { ...prev, open: false } : null))
             setStnkOpenedByVehicle((prev) => ({ ...prev, [evt.vehicleId]: true }))
             setStnkInspect3D((prev) => {
@@ -119,8 +110,26 @@ export default function InspectionEnvironment() {
             audio.play('stnk')
           }
           if (evt.type === 'clipboard_pickup' && evt.vehicleId) {
+            sceneApiRef.current?.setStnkFlipped(false)
+            sceneApiRef.current?.setStnkZoom(0)
+            setStnkInspect3D({ flipped: false, zoom: 0 })
+            sceneApiRef.current?.setVehicleInspect(false)
+            setVehicleInspect(false)
+            setDialogue((prev) => (prev ? { ...prev, open: false } : null))
             sceneApiRef.current?.openClipboard()
             setClipboardOpen(true)
+          }
+          if (evt.type === 'vehicle_clicked' && evt.vehicleId) {
+            const next = !vehicleInspectRef.current
+            vehicleInspectRef.current = next
+            setVehicleInspect(next)
+            sceneApiRef.current?.setVehicleInspect(next)
+            if (next) {
+              sceneApiRef.current?.setStnkFlipped(false)
+              sceneApiRef.current?.setStnkZoom(0)
+              setStnkInspect3D({ flipped: false, zoom: 0 })
+              setDialogue((current) => (current ? { ...current, open: false } : null))
+            }
           }
           if (evt.type === 'clipboard_field_clicked' && evt.vehicleId && evt.fieldKey) {
             setStnkMarksByVehicle((prev) => {
@@ -212,18 +221,6 @@ export default function InspectionEnvironment() {
           el.style.transform = 'translateX(-50%)'
         }
       }
-      const closeEl = stnkCloseRef.current
-      if (closeEl) {
-        const sp = sceneApiRef.current?.projectStnkTopRight()
-        if (sp && sp.x >= 20 && sp.x <= window.innerWidth - 20 && sp.y >= 20 && sp.y <= window.innerHeight - 20) {
-          closeEl.style.left = `${sp.x}px`
-          closeEl.style.top = `${sp.y}px`
-          closeEl.style.transform = 'translate(-50%, -50%)'
-          closeEl.style.opacity = '1'
-        } else {
-          closeEl.style.opacity = '0'
-        }
-      }
       const clipboardCloseEl = clipboardCloseRef.current
       if (clipboardCloseEl) {
         const p = sceneApiRef.current?.projectClipboardTopRight()
@@ -245,16 +242,20 @@ export default function InspectionEnvironment() {
   const active = queueState.activeVehicle
   const activeId = active?.id ?? null
 
+  const activeInspectSide = active?.inspectSide ?? 0
+
   const handleRotateSide = useCallback((delta) => {
     sceneApiRef.current?.rotateInspectSide(delta)
-    if (!active) return
-    const nextSide = (active.inspectSide + delta + INSPECT_SIDES.length) % INSPECT_SIDES.length
+  }, [])
+
+  useEffect(() => {
+    if (activeId === null) return
     setSidesVisitedByVehicle((prev) => {
-      const current = prev[active.id] ?? [0]
-      if (current.includes(nextSide)) return prev
-      return { ...prev, [active.id]: [...current, nextSide] }
+      const current = prev[activeId] ?? [0]
+      if (current.includes(activeInspectSide)) return prev
+      return { ...prev, [activeId]: [...current, activeInspectSide] }
     })
-  }, [active])
+  }, [activeId, activeInspectSide])
 
   const handleSetStnkZoom = useCallback((nextZoom) => {
     if (!active) return
@@ -280,6 +281,11 @@ export default function InspectionEnvironment() {
     setStnkInspect3D({ flipped: false, zoom: 0 })
   }, [])
 
+  const handleExitVehicleInspect = useCallback(() => {
+    sceneApiRef.current?.setVehicleInspect(false)
+    setVehicleInspect(false)
+  }, [])
+
   const handleCloseClipboard = useCallback(() => {
     sceneApiRef.current?.closeClipboard()
     setClipboardOpen(false)
@@ -291,7 +297,11 @@ export default function InspectionEnvironment() {
         handleCloseClipboard()
         return
       }
-      if (isStnkOpen || decisionModal || phase !== 'playing') return
+      if (decisionModal || phase !== 'playing') return
+      if (e.key === 'Escape' && vehicleInspect) {
+        handleExitVehicleInspect()
+        return
+      }
       if (e.key === 'ArrowLeft') handleRotateSide(-1)
       else if (e.key === 'ArrowRight') handleRotateSide(1)
       else if ((e.key === 'f' || e.key === 'F') && active && stnkHandoffByVehicle[active.id] === 'held') {
@@ -303,7 +313,8 @@ export default function InspectionEnvironment() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [
-    isStnkOpen,
+    vehicleInspect,
+    handleExitVehicleInspect,
     clipboardOpen,
     handleCloseClipboard,
     decisionModal,
@@ -316,30 +327,27 @@ export default function InspectionEnvironment() {
     handleResetStnk3DView,
   ])
 
-  const showStnkModal = isStnkOpen && Boolean(active) && !feedback
   const activeMarks = active ? stnkMarksByVehicle[active.id] ?? EMPTY_MARKS : EMPTY_MARKS
   const activeMarkedCount = Object.keys(activeMarks).length
-  const activeFindings = active ? findingsByVehicle[active.id] ?? [] : []
-  const activeNote = active ? notesByVehicle[active.id] ?? '' : ''
-  const activeDbChecked = active ? Boolean(dbCheckedByVehicle[active.id]) : false
   const activeSidesVisitedCount = active ? (sidesVisitedByVehicle[active.id]?.length ?? 1) : 1
   const activeStnkStatus = active ? (stnkHandoffByVehicle[active.id] ?? 'none') : 'none'
   const dialogueNodes = active?.stnk ? buildOpeningDialogue(active.stnk) : null
   const activeDialogueOpen = Boolean(
-    dialogue && active && dialogue.vehicleId === active.id && dialogue.open && !feedback && !showStnkModal && !decisionModal,
+    dialogue && active && dialogue.vehicleId === active.id && dialogue.open && !feedback && !decisionModal,
   )
   const currentDialogueNode =
     dialogueNodes && dialogue ? (dialogueNodes[dialogue.nodeId] ?? dialogueNodes.opening) : null
 
   useEffect(() => {
-    sceneApiRef.current?.setClipboardContent(active?.stnk?.data ?? null, activeMarks)
-  }, [activeId, active?.stnk?.data, activeMarks])
+    sceneApiRef.current?.setClipboardContent(activeMarks)
+  }, [activeId, activeMarks])
 
   const startShift = () => {
     audio.unlock()
     stopSay()
     sceneApiRef.current?.closeClipboard()
-    setIsStnkOpen(false)
+    sceneApiRef.current?.setVehicleInspect(false)
+    setVehicleInspect(false)
     setClipboardOpen(false)
     setBookOpen(false)
     setEngineCheckedId(null)
@@ -347,9 +355,6 @@ export default function InspectionEnvironment() {
     setDecisionModal(null)
     setDialogue(null)
     setStnkMarksByVehicle({})
-    setFindingsByVehicle({})
-    setNotesByVehicle({})
-    setDbCheckedByVehicle({})
     setStnkOpenedByVehicle({})
     setStnkHandoffByVehicle({})
     setStnkInspect3D({ flipped: false, zoom: 0 })
@@ -358,7 +363,6 @@ export default function InspectionEnvironment() {
     setSidesVisitedByVehicle({})
     sceneApiRef.current?.setFocusVehicle(false)
     greetedRef.current = null
-    stnkSpokenRef.current = null
     spawnedRef.current = 4
     setGame(emptyGame())
     audio.stopAmbient()
@@ -367,26 +371,6 @@ export default function InspectionEnvironment() {
     sceneApiRef.current?.resetQueue()
     setPhase('playing')
     audio.startAmbient()
-  }
-
-  const handleOpenStnk = () => {
-    if (!active) return
-    setStnkOpenedByVehicle((prev) => ({ ...prev, [active.id]: true }))
-    if ((stnkHandoffByVehicle[active.id] ?? 'none') === 'none') {
-      setStnkHandoffByVehicle((prev) => ({ ...prev, [active.id]: 'handing' }))
-      sceneApiRef.current?.startStnkHandoff()
-    }
-    setIsStnkOpen(true)
-    audio.play('stnk')
-    if (stnkSpokenRef.current !== active.id) {
-      stnkSpokenRef.current = active.id
-      window.setTimeout(() => say(getRiderLines(active.stnk).stnk, active.riderGender), 500)
-    }
-  }
-
-  const handleCloseStnk = () => {
-    audio.play('stnk')
-    setIsStnkOpen(false)
   }
 
   const toggleBook = () => {
@@ -408,12 +392,30 @@ export default function InspectionEnvironment() {
 
   const handleOpenDecision = () => {
     if (!active) return
-    setDecisionModal({ initialAction: null, initialTab: 'temuan' })
+    setDecisionModal({})
   }
 
-  const handleCheckDatabase = () => {
+  const handleRecheckNotes = () => {
     if (!active) return
-    setDbCheckedByVehicle((prev) => ({ ...prev, [active.id]: true }))
+    setDecisionModal(null)
+    handleCloseDialogue()
+    sceneApiRef.current?.setVehicleInspect(false)
+    setVehicleInspect(false)
+    sceneApiRef.current?.setStnkFlipped(false)
+    sceneApiRef.current?.setStnkZoom(0)
+    setStnkInspect3D({ flipped: false, zoom: 0 })
+    sceneApiRef.current?.openClipboard()
+    setClipboardOpen(true)
+  }
+
+  const handleRecheckStnk = () => {
+    if (!active) return
+    setDecisionModal(null)
+    handleCloseDialogue()
+    sceneApiRef.current?.setVehicleInspect(false)
+    setVehicleInspect(false)
+    handleSetStnkZoom(1)
+    audio.play('stnk')
   }
 
   const handleSelectDialogueChoice = (choice) => {
@@ -423,7 +425,6 @@ export default function InspectionEnvironment() {
     setDialogue({ vehicleId: active.id, open: true, nodeId: next.id })
     say(next.npcLine, active.riderGender)
     if (choice.id === 'ask_stnk') {
-      stnkSpokenRef.current = active.id
       if ((stnkHandoffByVehicle[active.id] ?? 'none') === 'none') {
         setStnkHandoffByVehicle((prev) => ({ ...prev, [active.id]: 'handing' }))
         sceneApiRef.current?.startStnkHandoff()
@@ -448,12 +449,9 @@ export default function InspectionEnvironment() {
       action,
       stnk: active.stnk,
       marks: activeMarks,
-      findings: activeFindings,
-      note: activeNote,
       streak: g.streak,
       inspection: {
         stnkOpened: Boolean(stnkOpenedByVehicle[active.id]),
-        dbChecked: activeDbChecked,
         engineChecked: engineCheckedId === active.id,
         sidesVisitedCount: activeSidesVisitedCount,
       },
@@ -461,7 +459,6 @@ export default function InspectionEnvironment() {
     const n = g.decided + 1
 
     stopSay()
-    if (isStnkOpen) audio.play('stnk')
     audio.play('stempel')
     window.setTimeout(() => audio.play(result.correct ? 'benar' : 'salah'), 450)
     window.setTimeout(() => say(getReactionLine(action), active.riderGender), 900)
@@ -473,7 +470,8 @@ export default function InspectionEnvironment() {
     setStnkInspect3D({ flipped: false, zoom: 0 })
     sceneApiRef.current?.setStnkFlipped(false)
     sceneApiRef.current?.setStnkZoom(0)
-    setIsStnkOpen(false)
+    sceneApiRef.current?.setVehicleInspect(false)
+    setVehicleInspect(false)
     setBookOpen(false)
     setGame((prev) => {
       const streak = result.correct ? prev.streak + 1 : 0
@@ -496,7 +494,6 @@ export default function InspectionEnvironment() {
             missedCount: result.missedCount,
             falseFlagsCount: result.falseFlagsCount,
             completenessPct: result.completenessPct,
-            dbChecked: result.dbChecked,
             thorough: result.thorough,
             caseId: result.caseId,
             education: result.education,
@@ -532,33 +529,6 @@ export default function InspectionEnvironment() {
         setPhase('result')
       }, 2200)
     }
-  }
-
-  const handleToggleFieldMark = (fieldKey, markType) => {
-    if (!active) return
-    setStnkMarksByVehicle((prev) => {
-      const currentMap = prev[active.id] ?? {}
-      const nextMap = { ...currentMap }
-      if (nextMap[fieldKey] === markType) delete nextMap[fieldKey]
-      else nextMap[fieldKey] = markType
-      return { ...prev, [active.id]: nextMap }
-    })
-  }
-
-  const handleToggleFinding = (findingKey) => {
-    if (!active) return
-    setFindingsByVehicle((prev) => {
-      const current = prev[active.id] ?? []
-      const next = current.includes(findingKey)
-        ? current.filter((k) => k !== findingKey)
-        : [...current, findingKey]
-      return { ...prev, [active.id]: next }
-    })
-  }
-
-  const handleNoteChange = (text) => {
-    if (!active) return
-    setNotesByVehicle((prev) => ({ ...prev, [active.id]: text }))
   }
 
   const playing = phase === 'playing'
@@ -608,21 +578,7 @@ export default function InspectionEnvironment() {
           if (clipboardOpen) {
             e.preventDefault()
             e.stopPropagation()
-            return
           }
-          if (
-            !playing ||
-            !active ||
-            feedback ||
-            showStnkModal ||
-            decisionModal ||
-            activeDialogueOpen ||
-            activeStnkStatus !== 'held' ||
-            stnkInspect3D.zoom <= 0
-          ) return
-          e.preventDefault()
-          e.stopPropagation()
-          handleSetStnkZoom(e.deltaY < 0 ? 2 : 1)
         }}
       />
 
@@ -658,10 +614,10 @@ export default function InspectionEnvironment() {
         </div>
       )}
 
-      {playing && active && !feedback && !showStnkModal && !decisionModal && !bookOpen && !clipboardOpen && !activeDialogueOpen && stnkInspect3D.zoom === 0 && (
+      {playing && active && !feedback && !decisionModal && !bookOpen && !clipboardOpen && !activeDialogueOpen && !vehicleInspect && stnkInspect3D.zoom === 0 && (
         <div className="pointer-events-auto absolute inset-x-0 bottom-4 z-20 mx-auto w-[min(56rem,96vw)] rounded-xl border border-slate-700 bg-slate-950/90 p-3 text-slate-100 shadow-xl backdrop-blur-sm">
           <p className="mb-2 text-center text-sm font-bold text-amber-300">
-            Lanjutkan pemeriksaan: klik STNK dan papan cek di meja, lalu gunakan alat berikut.
+            Lanjutkan pemeriksaan: klik STNK, papan cek di meja, atau kendaraan, lalu gunakan alat berikut.
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <button
@@ -705,41 +661,29 @@ export default function InspectionEnvironment() {
         />
       )}
 
-      {playing && active && !feedback && !showStnkModal && !decisionModal && !activeDialogueOpen && activeStnkStatus === 'held' && stnkInspect3D.zoom > 0 && (
+      {playing && active && !feedback && !decisionModal && !activeDialogueOpen && activeStnkStatus === 'held' && stnkInspect3D.zoom > 0 && (
         <>
-          <div ref={stnkCloseRef} className="pointer-events-auto absolute z-30" style={{ opacity: 0 }}>
-            <CloseButton onClick={handleResetStnk3DView} title="Tutup tampilan zoom STNK (Esc)" size="lg" />
+          <div className="pointer-events-auto absolute top-20 right-6 z-30">
+            <CloseButton onClick={handleResetStnk3DView} title="Tutup tampilan STNK (Esc)" size="lg" />
           </div>
-          <div
-            className="pointer-events-auto absolute bottom-24 left-1/2 z-20 flex w-max max-w-[94vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-sm border border-[#2c3a4f] bg-[#111927] px-3 py-2 text-xs text-[#e2e8f0] shadow-xl"
-          >
-            <span className="basis-full animate-pulse text-center font-mono text-[11px] font-bold text-[#eab308]">
-              SCROLL UNTUK MEMPERBESAR / MEMPERKECIL STNK
-            </span>
-            <span className="border border-[#2c3a4f] bg-[#162032] px-2 py-1 font-mono text-[11px] font-semibold text-[#94a3b8] uppercase">
-              {stnkInspect3D.flipped ? 'Sisi Belakang' : 'Sisi Depan'}
-            </span>
-            <button
-              type="button"
-              onClick={handleToggleStnkFlip}
-              className="border border-[#2c3a4f] bg-[#1b283b] px-3 py-1 text-[11px] font-semibold text-[#e2e8f0] transition hover:bg-[#25354d]"
-              title="Putar & balik sisi depan/belakang STNK (tombol F)"
-            >
-              ↻ Balik (F)
-            </button>
-            <button
-              type="button"
-              onClick={handleOpenStnk}
-              className="border border-[#2c3a4f] bg-[#1b283b] px-3 py-1 text-[11px] font-semibold text-[#4ade80] transition hover:bg-[#25354d]"
-              title="Buka tampilan detail STNK dan data kasus aktif"
-            >
-              Periksa Data ({activeMarkedCount}/{STNK_FIELDS.length})
-            </button>
+          <div className="pointer-events-none absolute bottom-8 left-1/2 z-20 w-max max-w-[94vw] -translate-x-1/2 rounded-sm border border-[#2c3a4f] bg-[#111927] px-3 py-2 text-center font-mono text-[11px] font-bold text-[#eab308] shadow-xl">
+            SERET MOUSE UNTUK MEMUTAR STNK · SCROLL UNTUK ZOOM · F UNTUK BALIK · KLIK PAPAN UNTUK PERIKSA DATA
           </div>
         </>
       )}
 
-      {!showStnkModal && !activeDialogueOpen && bubble && (
+      {playing && active && !feedback && !decisionModal && !bookOpen && !clipboardOpen && vehicleInspect && (
+        <>
+          <div className="pointer-events-auto absolute top-20 right-6 z-30">
+            <CloseButton onClick={handleExitVehicleInspect} title="Selesai memeriksa fisik kendaraan (Esc)" size="lg" />
+          </div>
+          <div className="pointer-events-none absolute bottom-8 left-1/2 z-20 w-max max-w-[94vw] -translate-x-1/2 rounded-sm border border-[#2c3a4f] bg-[#111927] px-3 py-2 text-center font-mono text-[11px] font-bold text-[#eab308] shadow-xl">
+            SERET MOUSE UNTUK MEMUTAR KENDARAAN · PANAH KIRI/KANAN LONCAT ANTAR SISI · SISI: {INSPECT_SIDES[activeInspectSide]?.label?.toUpperCase()}
+          </div>
+        </>
+      )}
+
+      {!activeDialogueOpen && bubble && (
         <div ref={bubbleRef} className="pointer-events-none absolute z-30 w-[26rem] max-w-[92vw]">
           <DialogueCard
             speakerName={active?.riderName}
@@ -750,23 +694,6 @@ export default function InspectionEnvironment() {
             textClass="px-4 py-1 text-[13px] sm:text-sm"
           />
         </div>
-      )}
-
-      {showStnkModal && (
-        <StnkDocumentModal
-          vehicle={active}
-          fieldMarks={activeMarks}
-          onToggleFieldMark={handleToggleFieldMark}
-          onClose={handleCloseStnk}
-          getStnkCanvases={(s) => sceneApiRef.current?.getStnkCanvases(s)}
-          texRevision={stnkTexRevision}
-          flipped={stnkInspect3D.flipped}
-          onFlipChange={(nextFlipped) => {
-            setStnkInspect3D((prev) => ({ ...prev, flipped: nextFlipped }))
-            sceneApiRef.current?.setStnkFlipped(nextFlipped)
-          }}
-          todayLabel={GAME_TODAY}
-        />
       )}
 
       {bookOpen && playing && !feedback && (
@@ -783,21 +710,10 @@ export default function InspectionEnvironment() {
       {decisionModal && playing && active && !feedback && (
         <DecisionModal
           vehicle={active}
-          initialAction={decisionModal.initialAction}
-          initialTab={decisionModal.initialTab}
-          fieldMarks={activeMarks}
-          findings={activeFindings}
-          note={activeNote}
-          engineChecked={engineCheckedId === activeId}
-          dbChecked={activeDbChecked}
-          sidesVisitedCount={activeSidesVisitedCount}
-          onToggleFinding={handleToggleFinding}
-          onNoteChange={handleNoteChange}
-          onCheckDatabase={handleCheckDatabase}
-          onOpenStnk={() => {
-            setDecisionModal(null)
-            handleOpenStnk()
-          }}
+          markedCount={activeMarkedCount}
+          canRecheckStnk={activeStnkStatus === 'held'}
+          onRecheckNotes={handleRecheckNotes}
+          onRecheckStnk={handleRecheckStnk}
           onClose={() => setDecisionModal(null)}
           onConfirm={handleDecide}
         />

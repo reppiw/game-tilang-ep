@@ -9,6 +9,20 @@ const CHECKBOX_LEFT = 658
 const FLAGBOX_LEFT = 716
 const BOX_SIZE = 42
 const ANIMATION_DURATION = 0.55
+const FIELD_QUESTIONS = {
+  nomorRegistrasi: 'Apakah nomor registrasi sama dengan pelat di motor?',
+  namaPemilik: 'Apakah nama pemilik cocok dengan keterangan pengendara?',
+  merek: 'Apakah merek sesuai dengan motor yang diperiksa?',
+  tipe: 'Apakah tipe sesuai dengan motor dan Buku Pabrik?',
+  jenis: 'Apakah jenis kendaraan sesuai dengan bentuk motor?',
+  tahunPembuatan: 'Apakah tahun pembuatan wajar untuk tipe ini?',
+  nomorRangka: 'Apakah nomor rangka wajar dan tidak janggal?',
+  nomorMesin: 'Apakah nomor mesin wajar dan tidak janggal?',
+  kapasitasMesin: 'Apakah kapasitas mesin sama dengan hasil ukur dan Buku Pabrik?',
+  masaBerlaku: 'Apakah masa berlaku STNK belum lewat?',
+  statusPajak: 'Apakah pajak kendaraan masih aktif?',
+}
+
 const MARK_OPTIONS = [
   { type: 'checked', x: CHECKBOX_LEFT, color: '#278047', glyph: '✓' },
   { type: 'flagged', x: FLAGBOX_LEFT, color: '#b33c32', glyph: '×' },
@@ -24,7 +38,6 @@ export class InspectionClipboardManager {
     this.camera = camera
     this.mode = 'desk'
     this.elapsed = 0
-    this.data = {}
     this.marks = {}
 
     this.canvas = document.createElement('canvas')
@@ -67,6 +80,7 @@ export class InspectionClipboardManager {
     clip.position.set(0, 0.43, 0.045)
     clip.castShadow = true
     this.root.add(clip)
+    this.overlayMeshes = [board, this.paperMesh, clip]
 
     this.deskPosition = new THREE.Vector3(0.95, 1.08, -5.92)
     this.deskQuaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.035))
@@ -84,8 +98,7 @@ export class InspectionClipboardManager {
     this.draw()
   }
 
-  setContent(data, marks = {}) {
-    this.data = data ?? {}
+  setContent(marks = {}) {
     this.marks = marks
     this.draw()
   }
@@ -103,10 +116,10 @@ export class InspectionClipboardManager {
     ctx.textBaseline = 'middle'
     ctx.fillStyle = '#17324a'
     ctx.font = 'bold 42px "Cabin Sketch"'
-    ctx.fillText('PERIKSA DATA STNK', CANVAS_WIDTH / 2, 77)
+    ctx.fillText('CATATAN PEMERIKSAAN', CANVAS_WIDTH / 2, 77)
     ctx.fillStyle = '#30485f'
     ctx.font = '28px "Cabin Sketch"'
-    ctx.fillText('Tandai data yang sesuai atau janggal', CANVAS_WIDTH / 2, 128)
+    ctx.fillText('Bandingkan STNK dan motor, lalu jawab tiap pertanyaan', CANVAS_WIDTH / 2, 128)
 
     STNK_FIELDS.forEach((field, index) => {
       const top = ROW_TOP + index * ROW_HEIGHT
@@ -126,8 +139,8 @@ export class InspectionClipboardManager {
       ctx.font = 'bold 30px "Cabin Sketch"'
       ctx.fillText(field.label, 34, centerY - 12, CHECKBOX_LEFT - 58)
       ctx.fillStyle = '#30485f'
-      ctx.font = '25px "Cabin Sketch"'
-      ctx.fillText(String(this.data[field.key] ?? '-'), 34, centerY + 18, CHECKBOX_LEFT - 58)
+      ctx.font = '22px "Cabin Sketch"'
+      ctx.fillText(FIELD_QUESTIONS[field.key] ?? `Apakah ${field.label} sesuai?`, 34, centerY + 18, CHECKBOX_LEFT - 58)
 
       const mark = this.marks[field.key]
       MARK_OPTIONS.forEach(({ type, x, color, glyph }) => {
@@ -205,7 +218,16 @@ export class InspectionClipboardManager {
     this.startTransition('closing')
   }
 
+  setOverlay(enabled) {
+    this.overlayMeshes.forEach((mesh, index) => {
+      mesh.renderOrder = enabled ? 1000 + index : 0
+      mesh.material.depthTest = !enabled
+      mesh.material.depthWrite = !enabled
+    })
+  }
+
   startTransition(mode) {
+    if (mode === 'opening') this.setOverlay(true)
     this.startPosition.copy(this.root.position)
     this.startQuaternion.copy(this.root.quaternion)
     this.startScale.copy(this.root.scale)
@@ -237,7 +259,10 @@ export class InspectionClipboardManager {
     this.root.position.lerpVectors(this.startPosition, this.deskPosition, eased)
     this.root.quaternion.copy(this.startQuaternion).slerp(this.deskQuaternion, eased)
     this.root.scale.lerpVectors(this.startScale, this.deskScale, eased)
-    if (progress === 1) this.mode = 'desk'
+    if (progress === 1) {
+      this.mode = 'desk'
+      this.setOverlay(false)
+    }
   }
 
   getInspectionPosition() {

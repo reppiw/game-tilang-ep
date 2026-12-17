@@ -1,4 +1,4 @@
-import { INSPECTION_FINDINGS, STNK_FIELDS } from './stnkData.js'
+import { STNK_FIELDS } from './stnkData.js'
 
 export const SHIFT_SIZE = 8
 
@@ -10,7 +10,6 @@ const POINTS = {
   flagMiss: -15,
   falseFlag: -15,
   stnkThorough: 15,
-  dbMatch: 15,
   completenessFull: 20,
   completenessPartial: 10,
   streakStep: 10,
@@ -18,21 +17,17 @@ const POINTS = {
 }
 
 const fieldLabel = (key) => STNK_FIELDS.find((f) => f.key === key)?.label ?? key
-const findingLabel = (key) => INSPECTION_FINDINGS.find((f) => f.key === key)?.label ?? key
 
 export function judgeDecision({
   action,
   stnk,
   marks = {},
-  findings = [],
-  note = '',
   streak = 0,
   inspection = {},
 }) {
   const { verdict } = stnk
   const correct = action === verdict.action
   const expectedFields = verdict.flawFields ?? []
-  const expectedFindings = verdict.expectedFindings ?? []
   const flagged = Object.keys(marks).filter((k) => marks[k] === 'flagged')
   const markedTotal = Object.keys(marks).length
 
@@ -40,17 +35,12 @@ export function judgeDecision({
   const fieldFalseFlags = flagged.filter((k) => !expectedFields.includes(k))
   const fieldMissed = expectedFields.filter((k) => !flagged.includes(k))
 
-  const findingHits = findings.filter((k) => expectedFindings.includes(k))
-  const findingFalseFlags = findings.filter((k) => !expectedFindings.includes(k))
-  const findingMissed = expectedFindings.filter((k) => !findings.includes(k))
-
-  const totalHits = fieldHits.length + findingHits.length
-  const totalMissed = fieldMissed.length + findingMissed.length
-  const totalFalseFlags = fieldFalseFlags.length + findingFalseFlags.length
+  const totalHits = fieldHits.length
+  const totalMissed = fieldMissed.length
+  const totalFalseFlags = fieldFalseFlags.length
 
   const steps = [
     Boolean(inspection.stnkOpened),
-    Boolean(inspection.dbChecked),
     Boolean(inspection.engineChecked),
     (inspection.sidesVisitedCount ?? 1) >= 2,
   ]
@@ -97,17 +87,13 @@ export function judgeDecision({
     points += POINTS.stnkThorough
     breakdown.push(['Ketelitian pemeriksaan dokumen', POINTS.stnkThorough])
   }
-  if (inspection.dbChecked) {
-    points += POINTS.dbMatch
-    breakdown.push(['Pencocokan data database', POINTS.dbMatch])
-  }
 
   if (stepsCompleted === steps.length) {
     points += POINTS.completenessFull
     breakdown.push(['Kelengkapan pemeriksaan (100%)', POINTS.completenessFull])
   } else if (stepsCompleted === steps.length - 1) {
     points += POINTS.completenessPartial
-    breakdown.push(['Kelengkapan pemeriksaan (75%)', POINTS.completenessPartial])
+    breakdown.push([`Kelengkapan pemeriksaan (${completenessPct}%)`, POINTS.completenessPartial])
   }
 
   return {
@@ -118,20 +104,18 @@ export function judgeDecision({
     education: verdict.education ?? '',
     caseId: stnk.id,
     caseTitle: `${stnk.data.merek} ${stnk.data.tipe}`,
-    note: note.trim(),
     points,
     breakdown,
     completenessPct,
     stepsCompleted,
     stepsTotal: steps.length,
-    dbChecked: Boolean(inspection.dbChecked),
     thorough,
     hitsCount: totalHits,
     missedCount: totalMissed,
     falseFlagsCount: totalFalseFlags,
-    hits: [...fieldHits.map(fieldLabel), ...findingHits.map(findingLabel)],
-    missed: [...fieldMissed.map(fieldLabel), ...findingMissed.map(findingLabel)],
-    falseFlags: [...fieldFalseFlags.map(fieldLabel), ...findingFalseFlags.map(findingLabel)],
+    hits: fieldHits.map(fieldLabel),
+    missed: fieldMissed.map(fieldLabel),
+    falseFlags: fieldFalseFlags.map(fieldLabel),
   }
 }
 
@@ -139,15 +123,15 @@ export function gradeFor(correctCount, total, avgCompleteness = 100) {
   const ratio = total === 0 ? 0 : correctCount / total
   const weighted = ratio * 0.8 + (avgCompleteness / 100) * 0.2
   if (weighted >= 0.92 && ratio >= 0.9) {
-    return { title: 'Petugas Teladan', note: 'Ketelitian, pencocokan data, dan ketepatan keputusan sangat baik.' }
+    return { title: 'Petugas Teladan', note: 'Ketelitian, pencocokan data pabrik, dan ketepatan keputusan sangat baik.' }
   }
   if (weighted >= 0.75) {
-    return { title: 'Petugas Teliti', note: 'Kinerja baik. Pertahankan ketelitian pemeriksaan fisik dan database.' }
+    return { title: 'Petugas Teliti', note: 'Kinerja baik. Pertahankan ketelitian pemeriksaan fisik dan data pabrik.' }
   }
   if (weighted >= 0.5) {
     return { title: 'Petugas Berkembang', note: 'Cukup baik, namun beberapa temuan atau langkah pemeriksaan masih terlewat.' }
   }
-  return { title: 'Perlu Pembinaan', note: 'Banyak ketidaksesuaian terlewat. Tinjau ulang STNK, database, dan fisik motor.' }
+  return { title: 'Perlu Pembinaan', note: 'Banyak ketidaksesuaian terlewat. Tinjau ulang STNK, buku data pabrik, dan fisik motor.' }
 }
 export function summarizeShiftPerformance(game) {
   const log = game?.log ?? []
@@ -163,10 +147,6 @@ export function summarizeShiftPerformance(game) {
     log.length === 0
       ? 0
       : Math.round(log.reduce((acc, r) => acc + (r.completenessPct ?? 0), 0) / log.length)
-  const dataMatchRate =
-    log.length === 0
-      ? 0
-      : Math.round((log.filter((r) => r.dbChecked).length / log.length) * 100)
   const thoroughRate =
     log.length === 0
       ? 0
@@ -199,7 +179,6 @@ export function summarizeShiftPerformance(game) {
     totalFalseFlags,
     accuracyRate,
     avgCompleteness,
-    dataMatchRate,
     thoroughRate,
     overallScore: game?.score ?? 0,
     grade: gradeFor(totalCorrect, totalInspected, avgCompleteness),

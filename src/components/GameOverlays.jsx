@@ -9,9 +9,9 @@ const ACTION_STYLE = {
 }
 
 const RULES = [
-  ['PEMERIKSAAN SELESAI', 'bg-emerald-500/20 text-emerald-300', 'Pemeriksaan selesai dan tidak ditemukan ketidaksesuaian. Dokumen, database, dan fisik cocok (termasuk modifikasi legal seperti spion custom standar, stiker, atau LED SNI).'],
+  ['PEMERIKSAAN SELESAI', 'bg-emerald-500/20 text-emerald-300', 'Pemeriksaan selesai dan tidak ditemukan ketidaksesuaian. Dokumen, buku data pabrik, dan fisik cocok (termasuk modifikasi legal seperti spion custom standar, stiker, atau LED SNI).'],
   ['PEMERIKSAAN LANJUTAN', 'bg-amber-500/20 text-amber-300', 'Membutuhkan pemeriksaan lanjutan: pajak mati, STNK habis, pelat tidak sama dengan STNK, CC bore up, atau knalpot/lampu melanggar aturan.'],
-  ['RUJUK PETUGAS BERWENANG', 'bg-rose-500/20 text-rose-300', 'Perlu dirujuk kepada petugas berwenang: dugaan STNK palsu, nomor rangka janggal/dikikir, tipe motor tidak cocok, atau data tidak sesuai database pabrik.'],
+  ['RUJUK PETUGAS BERWENANG', 'bg-rose-500/20 text-rose-300', 'Perlu dirujuk kepada petugas berwenang: dugaan STNK palsu, nomor rangka janggal/dikikir, tipe motor tidak cocok, atau data tidak sesuai buku data pabrik.'],
 ]
 
 function RuleList() {
@@ -43,7 +43,7 @@ export function StartScreen({ progression, onStart, onResetProgression, tutorial
         <h1 className="mt-1 text-3xl font-black tracking-wide uppercase">Tukang Tilang</h1>
         <p className="mt-3 text-sm text-slate-300">
           Anda petugas di pos pemeriksaan. Motor datang satu per satu dan pengendaranya turun menghadap Anda.
-          Periksa STNK, cocokkan dengan database, lihat motor dari empat sisi, dengarkan keterangan pengendara, lalu putuskan.
+          Periksa STNK, cocokkan dengan buku data pabrik, lihat motor dari empat sisi, dengarkan keterangan pengendara, lalu putuskan.
           Satu shift berisi <b className="text-white">{SHIFT_SIZE} motor</b>. Penilaian mengutamakan <b className="text-amber-300">ketelitian dan kelengkapan pemeriksaan</b>, bukan kecepatan.
         </p>
         {progression?.totalInspected > 0 && (
@@ -68,11 +68,12 @@ export function StartScreen({ progression, onStart, onResetProgression, tutorial
           <RuleList />
         </div>
         <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm text-slate-300">
-          <li>Klik <b className="text-white">Buka STNK</b>, lalu tandai baris yang janggal.</li>
-          <li>Putar sisi motor dengan panah kiri/kanan. Bandingkan pelat fisik dengan STNK.</li>
+          <li>Klik <b className="text-white">STNK</b> yang diberikan pengendara, lalu seret mouse untuk memutarnya.</li>
+          <li>Klik <b className="text-white">papan cek</b> di meja, lalu jawab tiap pertanyaan dengan tanda sesuai atau janggal berdasarkan STNK dan motor.</li>
+          <li>Klik <b className="text-white">kendaraan</b>, lalu seret mouse untuk memutarnya. Bandingkan pelat fisik dengan STNK dan lihat modifikasinya.</li>
           <li>Buka <b className="text-white">Buku Pabrik</b> dan klik <b className="text-white">Cek Mesin</b>, lalu bandingkan CC-nya. Tandai baris Kapasitas Mesin jika tidak cocok.</li>
           <li>Klik <b className="text-white">Tanya Pengendara</b> kalau ada yang mencurigakan.</li>
-          <li>Klik <b className="text-white">Buat Keputusan</b> untuk meninjau STNK, database, inspeksi fisik, dan catatan temuan sebelum memilih keputusan.</li>
+          <li>Klik <b className="text-white">Buat Keputusan</b>. Di sana ada <b className="text-white">Cek Ulang Catatan</b> dan <b className="text-white">Cek Ulang STNK</b> sebelum memilih keputusan.</li>
         </ol>
         <p className="mt-3 text-xs text-slate-400">
           Tanggal hari ini di game: <b className="text-slate-200">{GAME_TODAY}</b>. Semua nama dan data fiktif.
@@ -266,10 +267,6 @@ export function ResultScreen({ game, progression, onRestart }) {
             <div className="flex justify-between rounded bg-slate-900/80 px-2.5 py-1.5">
               <span className="text-slate-400">Ketelitian Dokumen</span>
               <span className="font-mono font-bold text-white">{summary.thoroughRate}%</span>
-            </div>
-            <div className="flex justify-between rounded bg-slate-900/80 px-2.5 py-1.5">
-              <span className="text-slate-400">Pencocokan Database</span>
-              <span className="font-mono font-bold text-white">{summary.dataMatchRate}%</span>
             </div>
             <div className="flex justify-between rounded bg-slate-900/80 px-2.5 py-1.5">
               <span className="text-slate-400">Kelengkapan Periksa</span>
