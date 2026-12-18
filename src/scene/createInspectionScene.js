@@ -21,21 +21,6 @@ const MAX_FOV = 56
 const MAX_YAW_OFFSET = 0.34
 const MAX_PITCH_OFFSET = 0.16
 
-const SMALL_CASTER_RADIUS = 0.35
-const SMALL_VEHICLE_CASTER_RADIUS = 0.2
-
-function trimSmallShadowCasters(root, minRadius = SMALL_CASTER_RADIUS) {
-  const worldScale = new THREE.Vector3()
-  root.updateWorldMatrix(true, true)
-  root.traverse((obj) => {
-    if (!obj.isMesh || obj.isInstancedMesh || !obj.castShadow) return
-    if (!obj.geometry.boundingSphere) obj.geometry.computeBoundingSphere()
-    obj.getWorldScale(worldScale)
-    const radius = obj.geometry.boundingSphere.radius * Math.max(worldScale.x, worldScale.y, worldScale.z)
-    if (radius < minRadius) obj.castShadow = false
-  })
-}
-
 function disposeObjectSubtree(root) {
   root.traverse((obj) => {
     if (obj.geometry) {
@@ -93,12 +78,10 @@ export function createInspectionScene(container, callbacks = {}) {
   applyCameraOrientation()
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-  const maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
-  const MIN_PIXEL_RATIO = 0.7
-  renderer.setPixelRatio(maxPixelRatio)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.setSize(initialWidth, initialHeight)
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.06
   renderer.domElement.style.display = 'block'
@@ -144,12 +127,10 @@ export function createInspectionScene(container, callbacks = {}) {
   const boomPivot = propsGroup.userData.boomPivot
 
   scene.add(buildSurroundings(envTextures, optimizer))
-  trimSmallShadowCasters(scene)
 
   const vehicleLayer = new THREE.Group()
   vehicleLayer.name = 'InspectionVehicleLayer'
   scene.add(vehicleLayer)
-  vehicleLayer.addEventListener('childadded', (e) => trimSmallShadowCasters(e.child, SMALL_VEHICLE_CASTER_RADIUS))
 
   const queueManager = new VehicleQueueManager(vehicleLayer, vehicleTextures, {
     queueSpacing: 3.2,
@@ -252,37 +233,6 @@ export function createInspectionScene(container, callbacks = {}) {
   window.addEventListener('pointerup', handlePointerUp)
   dom.addEventListener('wheel', handleWheel, { passive: false })
 
-  let frameTimeSum = 0
-  let frameCount = 0
-  let cooldown = 3
-  const applyPixelRatio = (ratio) => {
-    renderer.setPixelRatio(ratio)
-    renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight)
-  }
-  const adaptResolution = (dt) => {
-    if (dt > 1) return
-    frameTimeSum += dt
-    frameCount += 1
-    if (frameTimeSum < 1.5) return
-    const avgMs = (frameTimeSum / frameCount) * 1000
-    frameTimeSum = 0
-    frameCount = 0
-    if (cooldown > 0) {
-      cooldown -= 1
-      return
-    }
-    const current = renderer.getPixelRatio()
-    if (avgMs > 26 && current > MIN_PIXEL_RATIO) {
-      const next = Math.max(MIN_PIXEL_RATIO, Math.round(current * 0.8 * 100) / 100)
-      applyPixelRatio(next)
-      if (next <= MIN_PIXEL_RATIO && sunLight.castShadow) sunLight.castShadow = false
-      cooldown = 2
-    } else if (avgMs < 15 && current < maxPixelRatio) {
-      applyPixelRatio(Math.min(maxPixelRatio, Math.round(current * 1.15 * 100) / 100))
-      cooldown = 4
-    }
-  }
-
   const handleResize = () => {
     const width = container.clientWidth || window.innerWidth
     const height = container.clientHeight || window.innerHeight
@@ -327,7 +277,6 @@ export function createInspectionScene(container, callbacks = {}) {
     const dt = clock.getDelta()
     const elapsed = clock.elapsedTime
 
-    adaptResolution(dt)
     queueManager.update(dt)
 
     if (boomPivot) {

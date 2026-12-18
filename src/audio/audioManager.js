@@ -23,11 +23,6 @@ const AMBIENCE_ORDER = ['suasana-utama', 'suasana']
 const AMBIENCE_CROSSFADE_S = 2
 const CHARS_PER_SECOND = 32
 
-const PRELOAD_ORDER = [
-  'buku', 'blip', 'stnk', 'stempel', 'benar', 'salah', 'motor-160', 'motor-200',
-  'suasana-utama', 'kereta-1', 'kereta-2', 'suasana', 'kereta-3',
-]
-
 const between = ([min, max]) => min + Math.random() * (max - min)
 
 class AudioManager {
@@ -55,13 +50,9 @@ class AudioManager {
       this.master = this.ctx.createGain()
       this.master.gain.value = this.muted ? 0 : this.volume
       this.master.connect(this.ctx.destination)
-      this.preload(PRELOAD_ORDER)
+      Object.keys(SFX).forEach((id) => this.load(id))
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {})
-  }
-
-  async preload(ids) {
-    for (const id of ids) await this.load(id)
   }
 
   setMuted(m) {
