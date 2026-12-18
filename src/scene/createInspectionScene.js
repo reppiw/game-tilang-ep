@@ -173,7 +173,6 @@ export function createInspectionScene(container, callbacks = {}) {
       stnkHandoff.rotateBy(dx * STNK_ROTATE_SPEED, dy * STNK_ROTATE_SPEED)
       return
     }
-    // Orbital camera saat mode inspeksi aktif
     if (orbitalInspect.isActive) {
       orbitalInspect.applyDrag(dx, dy)
       return
@@ -190,7 +189,6 @@ export function createInspectionScene(container, callbacks = {}) {
   const handlePointerUp = (e) => {
     if (!isDragging) return
     isDragging = false
-    // Jangan proses klik scene saat mode inspeksi orbital aktif
     if (orbitalInspect.isActive) return
     const moved = Math.hypot(e.clientX - downX, e.clientY - downY)
     if (moved < 6 && e.target === renderer.domElement) {
@@ -233,7 +231,6 @@ export function createInspectionScene(container, callbacks = {}) {
       stnkHandoff.zoomBy(-e.deltaY * 0.0015)
       return
     }
-    // Zoom orbital saat mode inspeksi aktif
     if (orbitalInspect.isActive) {
       orbitalInspect.applyZoom(e.deltaY)
       return
@@ -304,8 +301,6 @@ export function createInspectionScene(container, callbacks = {}) {
     }
 
     beaconDomeMat.emissiveIntensity = 0.8 + Math.sin(elapsed * 4.2) * 0.6
-
-    // Update orbital inspection camera — override kamera utama saat aktif
     const orbResult = orbitalInspect.update(dt)
     if (!orbResult.active) {
       currentFov += (targetFov - currentFov) * 0.14
@@ -354,14 +349,12 @@ export function createInspectionScene(container, callbacks = {}) {
     resetCamera,
     zoomBy,
     setFocusVehicle,
-    // ── Orbital inspection camera API ────────────────────────────────────────
     enterOrbitalInspect(onDone) {
       const vehicle = queueManager.getInspectingVehicle()
       orbitalInspect.enter(currentFov, onDone, vehicle?.model.group)
     },
     exitOrbitalInspect(onDone) {
       orbitalInspect.exit(() => {
-        // Restore ke booth POV
         yawOffset = 0
         pitchOffset = 0
         targetFov = DEFAULT_FOV
@@ -395,7 +388,6 @@ export function createInspectionScene(container, callbacks = {}) {
       const world = stnkHandoff.stnkRoot.getWorldPosition(new THREE.Vector3())
       return projectWorldPoint(world)
     },
-    // ─────────────────────────────────────────────────────────────────────────
     completeAndCallNext: () => {
       stnkHandoff.reset()
       return queueManager.completeCurrentAndCallNext()

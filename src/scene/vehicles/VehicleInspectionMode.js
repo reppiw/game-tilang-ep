@@ -1,26 +1,12 @@
-/**
- * VehicleInspectionMode
- * Orbital camera controller untuk mode inspeksi 3D.
- * Kamera lerp dari posisi booth ke posisi orbital di luar pos,
- * lalu mengelilingi kendaraan via drag & zoom.
- * Saat exit, kamera lerp kembali ke snapshot posisi asli.
- */
 import * as THREE from 'three'
 
-// Kendaraan berhenti di BAY_STOP_POS (0.55, 0.045, -2.0)
-// Target orbit sedikit di atas tengah kendaraan
 const ORBIT_TARGET = new THREE.Vector3(0.55, 0.65, -2.0)
 
 const INITIAL_RADIUS = 2.8
 const MIN_RADIUS = 1.6
 const MAX_RADIUS = 7.0
-
-// Batas sudut polar vertikal
-const MIN_PHI = 0.25   // ~14° dari atas
-const MAX_PHI = 1.45   // ~83° dari atas
-
-// theta=PI/2 → kamera di sisi kanan kendaraan (+X dari target)
-// phi=1.3    → ~74° dari atas, hampir sejajar dengan kendaraan (eye-level)
+const MIN_PHI = 0.25
+const MAX_PHI = 1.45
 const INITIAL_THETA = 1.2
 const INITIAL_PHI   = 1.3
 
@@ -50,8 +36,6 @@ export class VehicleInspectionMode {
     this._inspectionVehicleGroup = null
     this._vehicleBaseScale = new THREE.Vector3()
     this._vehicleFocusScale = new THREE.Vector3()
-
-    // 'idle' | 'entering' | 'active' | 'exiting'
     this.phase = 'idle'
 
     this._onEnterDone = null
@@ -71,12 +55,6 @@ export class VehicleInspectionMode {
     this._inspectionVehicleGroup.scale.copy(this._vehicleBaseScale)
     this._inspectionVehicleGroup = null
   }
-
-  // Spherical → Cartesian, dioffset dari ORBIT_TARGET
-  // theta=0   → +Z dari target (di belakang kendaraan, arah booth)
-  // theta=PI/2 → +X dari target (kanan kendaraan)
-  // theta=PI   → -Z dari target (depan kendaraan, jalan masuk)
-  // theta=3PI/2 → -X dari target (kiri kendaraan)
   _orbitalPos(theta, phi, radius, out) {
     out.set(
       ORBIT_TARGET.x + radius * Math.sin(phi) * Math.sin(theta),
@@ -87,8 +65,6 @@ export class VehicleInspectionMode {
   }
 
   _lookAtQuat(camPos, out) {
-    // Gunakan camera.lookAt langsung (bukan Object3D dummy)
-    // karena Camera di Three.js melihat ke -Z (berbeda dengan Object3D biasa)
     const saved = this.camera.position.clone()
     this.camera.position.copy(camPos)
     this.camera.lookAt(ORBIT_TARGET)
@@ -222,11 +198,9 @@ export class VehicleInspectionMode {
     if (this.phase === 'idle') return null
     const v = worldPos.clone()
     v.project(this.camera)
-    // Di belakang kamera
     if (v.z > 1) return null
     const sx = (v.x * 0.5 + 0.5) * w
     const sy = (-v.y * 0.5 + 0.5) * h
-    // Di luar viewport (dengan sedikit toleransi agar label tidak terpotong di tepi)
     const margin = 60
     if (sx < -margin || sx > w + margin || sy < -margin || sy > h + margin) return null
     return { x: sx, y: sy }

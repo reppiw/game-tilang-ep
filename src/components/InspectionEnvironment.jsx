@@ -64,8 +64,6 @@ export default function InspectionEnvironment() {
   const [stnkHandoffByVehicle, setStnkHandoffByVehicle] = useState({})
   const [stnkInspect3D, setStnkInspect3D] = useState({ flipped: false, zoom: 0 })
 
-  // ── Orbital inspection state ──────────────────────────────────────────────
-  // phase: 'idle' | 'entering' | 'active' | 'exiting'
   const [orbitalPhase, setOrbitalPhase] = useState('idle')
 
   const phaseRef = useRef('start')
@@ -297,7 +295,6 @@ export default function InspectionEnvironment() {
   // ── Handler orbital inspection ────────────────────────────────────────────
   const handleEnterOrbital = useCallback(() => {
     if (!active || feedback || clipboardOpen || decisionModal || bookOpen) return
-    // Tutup UI lain yang mungkin terbuka
     setDialogue((prev) => (prev ? { ...prev, open: false } : null))
     sceneApiRef.current?.setVehicleInspect(false)
     setVehicleInspect(false)
@@ -383,7 +380,6 @@ export default function InspectionEnvironment() {
     sceneApiRef.current?.closeClipboard()
     sceneApiRef.current?.setVehicleInspect(false)
     setVehicleInspect(false)
-    // Reset orbital jika sedang aktif
     if (sceneApiRef.current?.isOrbitalInspectActive()) {
       sceneApiRef.current?.exitOrbitalInspect(null)
     }
@@ -512,7 +508,6 @@ export default function InspectionEnvironment() {
     sceneApiRef.current?.setStnkZoom(0)
     sceneApiRef.current?.setVehicleInspect(false)
     setVehicleInspect(false)
-    // Keluar orbital jika aktif saat buat keputusan
     if (sceneApiRef.current?.isOrbitalInspectActive()) {
       sceneApiRef.current?.exitOrbitalInspect(null)
     }
@@ -583,16 +578,12 @@ export default function InspectionEnvironment() {
     setTutorialStep(null)
   }, [])
 
-  // ── Variabel turunan orbital inspection ──────────────────────────────────
   const orbitalActive       = orbitalPhase !== 'idle'
   const orbitalReady        = orbitalPhase === 'active'
   const orbitalTransitioning = orbitalPhase === 'entering' || orbitalPhase === 'exiting'
-  // Kendaraan ada di pos dan pengendara sudah berdiri
   const vehicleAtBay = Boolean(
     active && active.status === 'inspecting' && active.riderMode === 'standing',
   )
-  // Hotspot data — gabungkan berdasarkan kategori & urutan spawn
-  // spawnIndex diambil dari active.id - 1 (id mulai dari 1, spawn dari 0)
   const activeCategory = active?.category
   const activeVehicleId = active?.id
   const activeHotspots = useMemo(
@@ -601,7 +592,6 @@ export default function InspectionEnvironment() {
       : [],
     [vehicleAtBay, activeCategory, activeVehicleId],
   )
-  // Fungsi proyeksi anchor ke screen — diserahkan ke overlay via callback
   const projectHotspot = useCallback((anchor) => {
     return sceneApiRef.current?.projectVehicleAnchor(anchor) ?? null
   }, [])
@@ -612,8 +602,6 @@ export default function InspectionEnvironment() {
     if (target === 'vehicle') return scene?.projectVehicleAnchor(TUTORIAL_VEHICLE_ANCHOR) ?? null
     return null
   }, [])
-
-  // Posisi tombol kaca pembesar di atas kendaraan (diupdate tiap frame via RAF)
   const [vehicleButtonPos, setVehicleButtonPos] = useState(null)
   useEffect(() => {
     if (!vehicleAtBay || orbitalActive) {

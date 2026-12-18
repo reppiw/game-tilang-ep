@@ -13,37 +13,6 @@ import motorThreeExhaustImage from '../assets/motor3_knalpot_besar.png'
 import motorFourStrobeImage from '../assets/motor4_strobo.png'
 import motorFourHandlebarImage from '../assets/motor4_setang_tinggi.png'
 
-/**
- * vehicleInspectionData.js
- *
- * Data hotspot inspeksi 3D per kategori kendaraan.
- * Setiap hotspot berisi:
- *   - id          : identifikasi unik
- *   - label       : nama komponen
- *   - anchor      : posisi world-space relatif terhadap vehicle group (THREE.Vector3-like)
- *   - standard    : spesifikasi standar pabrik
- *   - note        : catatan pemeriksaan (konteks hukum / teknis)
- *
- * Modifikasi fisik per motor (urutan spawn):
- *   Motor 1 (matic)  : spion hanya sebelah
- *   Motor 2 (bebek)  : klakson toa + knalpot aftermarket
- *   Motor 3 (sport)  : knalpot sangat besar + lampu depan dimodifikasi
- *   Motor 4 (naked)  : lampu strobo merah-biru + setang tinggi chopper
- *
- * Kondisi actual per kendaraan diatur di VEHICLE_PHYSICAL_MODS di bawah.
- */
-
-// ─── Hotspot anchors ─────────────────────────────────────────────────────────
-// Posisi anchor adalah koordinat LOCAL relative ke root vehicle group.
-// Kendaraan berdiri di Y=0.045 (BAY_FLOOR_Y), jadi:
-//   - roda depan: x=+0.65..0.72, y=wheelR, z=0
-//   - setang:     x=+0.36..0.42, y≈0.97, z=0
-//   - spion:      x=+0.36, y≈1.1, z=±0.3
-//   - lampu depan: x≈+0.64, y≈0.67, z=0
-//   - knalpot:    x≈-0.62, y≈0.28, z=+0.19
-//   - lampu belakang: x≈-0.88, y≈0.64, z=0
-//   - roda belakang:  x≈-0.62..0.68, y=wheelR, z=0
-
 const HOTSPOTS_MATIC = [
   {
     id: 'mirrors',
@@ -276,22 +245,16 @@ const COMPONENT_IMAGE_BY_ID = {
   taillight: taillightInspectionImage,
 }
 
-// ─── Modifikasi fisik per posisi spawn (urutan: matic→bebek→sport→naked) ──────
-// Key = spawnIndex (0-based), value = array modifikasi fisik yang terlihat
-// Ini TERPISAH dari modifikasi data STNK (bore-up / cc-palsu di modifications.js)
-// dan hanya mempengaruhi tampilan panel callout inspeksi fisik.
 export const PHYSICAL_MODS_BY_SPAWN = {
   0: [
-    // Motor 1 — matic — spion sebelah
     {
       hotspotId: 'mirrors',
       image: [motorOneMirrorImage, motorOneMirrorMountImage],
       condition: 'Satu spion terpasang, satu spion hilang.',
-      status: 'violation',  // 'ok' | 'note' | 'violation'
+      status: 'violation',
     },
   ],
   1: [
-    // Motor 2 — bebek — klakson toa + knalpot aftermarket
     {
       hotspotId: 'horn',
       image: motorTwoHornImage,
@@ -306,7 +269,6 @@ export const PHYSICAL_MODS_BY_SPAWN = {
     },
   ],
   2: [
-    // Motor 3 — sport — knalpot besar + lampu dimodifikasi
     {
       hotspotId: 'exhaust',
       image: motorThreeExhaustImage,
@@ -321,7 +283,6 @@ export const PHYSICAL_MODS_BY_SPAWN = {
     },
   ],
   3: [
-    // Motor 4 — naked — strobo + setang chopper
     {
       hotspotId: 'headlight',
       image: motorFourStrobeImage,
