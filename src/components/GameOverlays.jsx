@@ -67,16 +67,8 @@ export function StartScreen({ progression, onStart, onResetProgression, tutorial
         <div className="mt-4 rounded-xl border border-slate-700/70 bg-slate-950/50 p-4">
           <RuleList />
         </div>
-        <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm text-slate-300">
-          <li>Klik <b className="text-white">STNK</b> yang diberikan pengendara, lalu seret mouse untuk memutarnya.</li>
-          <li>Klik <b className="text-white">papan cek</b> di meja, lalu jawab tiap pertanyaan dengan tanda sesuai atau janggal berdasarkan STNK dan motor.</li>
-          <li>Klik <b className="text-white">kendaraan</b>, lalu seret mouse untuk memutarnya. Bandingkan pelat fisik dengan STNK dan lihat modifikasinya.</li>
-          <li>Buka <b className="text-white">Buku Pabrik</b> dan klik <b className="text-white">Cek Mesin</b>, lalu bandingkan CC-nya. Tandai baris Kapasitas Mesin jika tidak cocok.</li>
-          <li>Klik <b className="text-white">Tanya Pengendara</b> kalau ada yang mencurigakan.</li>
-          <li>Klik <b className="text-white">Buat Keputusan</b>. Di sana ada <b className="text-white">Cek Ulang Catatan</b> dan <b className="text-white">Cek Ulang STNK</b> sebelum memilih keputusan.</li>
-        </ol>
         <p className="mt-3 text-xs text-slate-400">
-          Tanggal hari ini di game: <b className="text-slate-200">{GAME_TODAY}</b>. Semua nama dan data fiktif.
+          Semua nama dan data fiktif.
         </p>
         <button
           type="button"
@@ -94,7 +86,7 @@ export function StartScreen({ progression, onStart, onResetProgression, tutorial
               className="h-4 w-4 accent-amber-400"
             />
             <span>
-              <b className="text-white">Main dengan panduan tutorial</b> (dipandu langkah demi langkah di motor pertama, bisa dilewati kapan saja)
+              <b className="text-white">Main dengan panduan tutorial</b>
             </span>
           </label>
         )}

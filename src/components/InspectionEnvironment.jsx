@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createInspectionScene } from '../scene/createInspectionScene'
 import { INSPECT_SIDES } from '../scene/vehicles/VehicleQueueManager'
 import { SHIFT_SIZE, judgeDecision, summarizeShiftPerformance } from '../game/scoring'
@@ -18,6 +18,8 @@ import {
   ResultScreen,
   StartScreen,
 } from './GameOverlays'
+import VehicleInspectionOverlay from './VehicleInspectionOverlay'
+import { getHotspotsWithCondition } from '../game/vehicleInspectionData'
 
 const emptyGame = () => ({
   score: 0,
@@ -29,6 +31,8 @@ const emptyGame = () => ({
   log: [],
 })
 
+const VEHICLE_BUTTON_ANCHOR = { x: 0.1, y: 1.6, z: 0 }
+const TUTORIAL_VEHICLE_ANCHOR = { x: 0.1, y: 0.65, z: 0 }
 const EMPTY_MARKS = Object.freeze({})
 
 export default function InspectionEnvironment() {
@@ -59,6 +63,10 @@ export default function InspectionEnvironment() {
   const [dialogue, setDialogue] = useState(null)
   const [stnkHandoffByVehicle, setStnkHandoffByVehicle] = useState({})
   const [stnkInspect3D, setStnkInspect3D] = useState({ flipped: false, zoom: 0 })
+
+  // ── Orbital inspection state ──────────────────────────────────────────────
+  // phase: 'idle' | 'entering' | 'active' | 'exiting'
+  const [orbitalPhase, setOrbitalPhase] = useState('idle')
 
   const phaseRef = useRef('start')
   const spawnedRef = useRef(SHIFT_SIZE)
@@ -286,6 +294,27 @@ export default function InspectionEnvironment() {
     setVehicleInspect(false)
   }, [])
 
+  // ── Handler orbital inspection ────────────────────────────────────────────
+  const handleEnterOrbital = useCallback(() => {
+    if (!active || feedback || clipboardOpen || decisionModal || bookOpen) return
+    // Tutup UI lain yang mungkin terbuka
+    setDialogue((prev) => (prev ? { ...prev, open: false } : null))
+    sceneApiRef.current?.setVehicleInspect(false)
+    setVehicleInspect(false)
+    setOrbitalPhase('entering')
+    sceneApiRef.current?.enterOrbitalInspect(() => {
+      setOrbitalPhase('active')
+    })
+  }, [active, feedback, clipboardOpen, decisionModal, bookOpen])
+
+  const handleExitOrbital = useCallback(() => {
+    if (orbitalPhase === 'idle') return
+    setOrbitalPhase('exiting')
+    sceneApiRef.current?.exitOrbitalInspect(() => {
+      setOrbitalPhase('idle')
+    })
+  }, [orbitalPhase])
+
   const handleCloseClipboard = useCallback(() => {
     sceneApiRef.current?.closeClipboard()
     setClipboardOpen(false)
@@ -298,6 +327,10 @@ export default function InspectionEnvironment() {
         return
       }
       if (decisionModal || phase !== 'playing') return
+      if (e.key === 'Escape' && orbitalPhase !== 'idle') {
+        handleExitOrbital()
+        return
+      }
       if (e.key === 'Escape' && vehicleInspect) {
         handleExitVehicleInspect()
         return
@@ -313,6 +346,8 @@ export default function InspectionEnvironment() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [
+    orbitalPhase,
+    handleExitOrbital,
     vehicleInspect,
     handleExitVehicleInspect,
     clipboardOpen,
@@ -348,6 +383,11 @@ export default function InspectionEnvironment() {
     sceneApiRef.current?.closeClipboard()
     sceneApiRef.current?.setVehicleInspect(false)
     setVehicleInspect(false)
+    // Reset orbital jika sedang aktif
+    if (sceneApiRef.current?.isOrbitalInspectActive()) {
+      sceneApiRef.current?.exitOrbitalInspect(null)
+    }
+    setOrbitalPhase('idle')
     setClipboardOpen(false)
     setBookOpen(false)
     setEngineCheckedId(null)
@@ -363,7 +403,7 @@ export default function InspectionEnvironment() {
     setSidesVisitedByVehicle({})
     sceneApiRef.current?.setFocusVehicle(false)
     greetedRef.current = null
-    spawnedRef.current = 4
+    spawnedRef.current = SHIFT_SIZE
     setGame(emptyGame())
     audio.stopAmbient()
     setTutorialStep(tutorialEnabled ? 0 : null)
@@ -472,6 +512,11 @@ export default function InspectionEnvironment() {
     sceneApiRef.current?.setStnkZoom(0)
     sceneApiRef.current?.setVehicleInspect(false)
     setVehicleInspect(false)
+    // Keluar orbital jika aktif saat buat keputusan
+    if (sceneApiRef.current?.isOrbitalInspectActive()) {
+      sceneApiRef.current?.exitOrbitalInspect(null)
+    }
+    setOrbitalPhase('idle')
     setBookOpen(false)
     setGame((prev) => {
       const streak = result.correct ? prev.streak + 1 : 0
@@ -538,12 +583,66 @@ export default function InspectionEnvironment() {
     setTutorialStep(null)
   }, [])
 
+  // ── Variabel turunan orbital inspection ──────────────────────────────────
+  const orbitalActive       = orbitalPhase !== 'idle'
+  const orbitalReady        = orbitalPhase === 'active'
+  const orbitalTransitioning = orbitalPhase === 'entering' || orbitalPhase === 'exiting'
+  // Kendaraan ada di pos dan pengendara sudah berdiri
+  const vehicleAtBay = Boolean(
+    active && active.status === 'inspecting' && active.riderMode === 'standing',
+  )
+  // Hotspot data — gabungkan berdasarkan kategori & urutan spawn
+  // spawnIndex diambil dari active.id - 1 (id mulai dari 1, spawn dari 0)
+  const activeCategory = active?.category
+  const activeVehicleId = active?.id
+  const activeHotspots = useMemo(
+    () => vehicleAtBay && activeCategory
+      ? getHotspotsWithCondition(activeCategory, (activeVehicleId - 1) % 4)
+      : [],
+    [vehicleAtBay, activeCategory, activeVehicleId],
+  )
+  // Fungsi proyeksi anchor ke screen — diserahkan ke overlay via callback
+  const projectHotspot = useCallback((anchor) => {
+    return sceneApiRef.current?.projectVehicleAnchor(anchor) ?? null
+  }, [])
+  const getTutorialWorldTarget = useCallback((target) => {
+    const scene = sceneApiRef.current
+    if (target === 'stnk') return scene?.projectStnkCenter() ?? null
+    if (target === 'clipboard') return scene?.projectClipboardCenter() ?? null
+    if (target === 'vehicle') return scene?.projectVehicleAnchor(TUTORIAL_VEHICLE_ANCHOR) ?? null
+    return null
+  }, [])
+
+  // Posisi tombol kaca pembesar di atas kendaraan (diupdate tiap frame via RAF)
+  const [vehicleButtonPos, setVehicleButtonPos] = useState(null)
+  useEffect(() => {
+    if (!vehicleAtBay || orbitalActive) {
+      setVehicleButtonPos(null)
+      return undefined
+    }
+    let raf = 0
+    const tick = () => {
+      const p = sceneApiRef.current?.projectVehicleAnchor(VEHICLE_BUTTON_ANCHOR)
+      setVehicleButtonPos(p ?? null)
+      raf = window.requestAnimationFrame(tick)
+    }
+    raf = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(raf)
+  }, [vehicleAtBay, orbitalActive])
+
   const tutorialStepDef = tutorialStep !== null ? TUTORIAL_STEPS[tutorialStep] : null
+  const tutorialTarget = tutorialStepDef?.id === 'book' && activeDialogueOpen
+    ? 'bookEntry'
+    : tutorialStepDef?.target
+  const inspectionRequested = tutorialStep === null
+    ? activeDialogueOpen && currentDialogueNode?.id === 'wait_response'
+    : tutorialTarget === 'sides' || tutorialTarget === 'bookEntry'
   const tutorialCtx = {
     handoff: activeStnkStatus,
     stnkOpened: Boolean(active && stnkOpenedByVehicle[active.id]),
     markedCount: activeMarkedCount,
     sidesCount: activeSidesVisitedCount,
+    vehicleInspectionActive: orbitalActive || vehicleInspect,
     bookOpen,
     engineChecked: engineCheckedId !== null && engineCheckedId === activeId,
     decisionOpen: Boolean(decisionModal),
@@ -558,11 +657,6 @@ export default function InspectionEnvironment() {
     else if (tutorialDone) setTutorialStep((n) => (n === null ? n : n + 1))
     else if (tutorialAfterFeedback) endTutorial()
   }, [tutorialFeedbackJump, tutorialDone, tutorialAfterFeedback, tutorialStep, endTutorial])
-
-  const hl = (id) =>
-    tutorialStepDef?.highlight === id
-      ? 'animate-pulse ring-4 ring-amber-300 ring-offset-2 ring-offset-slate-950'
-      : ''
 
   const queueCount = queueState.vehicles.filter(
     (vehicle) => vehicle.status === 'waiting' || vehicle.status === 'approaching',
@@ -583,26 +677,29 @@ export default function InspectionEnvironment() {
       />
 
       {playing && !feedback && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center">
+        <div
+          aria-hidden={orbitalActive}
+          className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex h-28 justify-center transition-transform transition-opacity duration-500 ease-in-out ${orbitalActive ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'}`}
+        >
           <img
             src={topHudImage}
             alt=""
             className="absolute left-1/2 top-0 h-auto w-full max-w-[1280px] -translate-x-1/2"
           />
-          <div className="absolute left-1/2 top-2 flex w-[min(680px,53.125vw)] -translate-x-1/2 items-start justify-between text-center">
-            <div className="min-w-0 flex-1">
-              <p className="text-[9px] font-bold tracking-wider text-white drop-shadow sm:text-xs">ANTREAN</p>
-              <p className="text-base font-black leading-none text-white drop-shadow sm:text-2xl">{queueCount}</p>
+          <div className="absolute left-1/2 top-2 flex w-[min(540px,84vw)] -translate-x-1/2 items-center justify-center gap-2 text-center sm:gap-6">
+            <div className="w-[4.5rem] shrink-0 sm:w-32">
+              <p className="text-xs font-bold tracking-wider text-white drop-shadow sm:text-base">ANTREAN</p>
+              <p className="text-2xl font-black leading-none text-white drop-shadow sm:text-4xl">{queueCount}</p>
             </div>
-            <span aria-hidden="true" className="mt-1 h-8 w-px shrink-0 bg-white/40" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[9px] font-bold tracking-wider text-white drop-shadow sm:text-xs">SKOR</p>
-              <p className="text-base font-black leading-none text-amber-300 drop-shadow sm:text-2xl">{game.score}</p>
+            <span aria-hidden="true" className="h-8 w-px shrink-0 bg-white/40" />
+            <div className="w-[4.5rem] shrink-0 sm:w-32">
+              <p className="text-xs font-bold tracking-wider text-white drop-shadow sm:text-base">SKOR</p>
+              <p className="text-2xl font-black leading-none text-amber-300 drop-shadow sm:text-4xl">{game.score}</p>
             </div>
-            <span aria-hidden="true" className="mt-1 h-8 w-px shrink-0 bg-white/40" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[9px] font-bold tracking-wider text-white drop-shadow sm:text-xs">STREAK</p>
-              <p className="text-base font-black leading-none text-emerald-300 drop-shadow sm:text-2xl">{game.streak}x</p>
+            <span aria-hidden="true" className="h-8 w-px shrink-0 bg-white/40" />
+            <div className="w-[4.5rem] shrink-0 sm:w-32">
+              <p className="text-xs font-bold tracking-wider text-white drop-shadow sm:text-base">STREAK</p>
+              <p className="text-2xl font-black leading-none text-emerald-300 drop-shadow sm:text-4xl">{game.streak}x</p>
             </div>
           </div>
         </div>
@@ -615,7 +712,10 @@ export default function InspectionEnvironment() {
       )}
 
       {playing && active && !feedback && !decisionModal && !bookOpen && !clipboardOpen && !activeDialogueOpen && !vehicleInspect && stnkInspect3D.zoom === 0 && (
-        <div className="pointer-events-auto absolute inset-x-0 bottom-4 z-20 mx-auto w-[min(56rem,96vw)] rounded-xl border border-slate-700 bg-slate-950/90 p-3 text-slate-100 shadow-xl backdrop-blur-sm">
+        <div
+          aria-hidden={orbitalActive}
+          className={`absolute inset-x-0 bottom-4 z-20 mx-auto w-[min(56rem,96vw)] rounded-xl border border-slate-700 bg-slate-950/90 p-3 text-slate-100 shadow-xl backdrop-blur-sm transition-transform transition-opacity duration-500 ease-in-out ${orbitalActive ? 'pointer-events-none translate-y-full opacity-0' : 'pointer-events-auto translate-y-0 opacity-100'}`}
+        >
           <p className="mb-2 text-center text-sm font-bold text-amber-300">
             Lanjutkan pemeriksaan: klik STNK, papan cek di meja, atau kendaraan, lalu gunakan alat berikut.
           </p>
@@ -623,7 +723,8 @@ export default function InspectionEnvironment() {
             <button
               type="button"
               onClick={handleOpenFactoryBook}
-              className={`rounded-lg border border-sky-400/50 bg-sky-500/15 px-4 py-2 text-sm font-bold text-sky-100 transition hover:bg-sky-500/30 ${hl('book')}`}
+              data-tutorial-target="book"
+              className="rounded-lg border border-sky-400/50 bg-sky-500/15 px-4 py-2 text-sm font-bold text-sky-100 transition hover:bg-sky-500/30"
             >
               Buku Pabrik
             </button>
@@ -637,7 +738,8 @@ export default function InspectionEnvironment() {
             <button
               type="button"
               onClick={handleOpenDecision}
-              className={`rounded-lg bg-amber-400 px-5 py-2 text-sm font-extrabold text-slate-950 transition hover:bg-amber-300 ${hl('decide')}`}
+              data-tutorial-target="decide"
+              className="rounded-lg bg-amber-400 px-5 py-2 text-sm font-extrabold text-slate-950 transition hover:bg-amber-300"
             >
               Buat Keputusan
             </button>
@@ -657,7 +759,7 @@ export default function InspectionEnvironment() {
             handleCloseDialogue()
             handleSetStnkZoom(1)
           }}
-          onClose={handleCloseDialogue}
+          tutorialTarget={tutorialStepDef?.target}
         />
       )}
 
@@ -704,6 +806,7 @@ export default function InspectionEnvironment() {
           measuredCc={active?.stnk.engineCc}
           engineChecked={engineCheckedId === activeId}
           onCheckEngine={handleCheckEngine}
+          tutorialTarget={tutorialStepDef?.target}
         />
       )}
 
@@ -716,6 +819,7 @@ export default function InspectionEnvironment() {
           onRecheckStnk={handleRecheckStnk}
           onClose={() => setDecisionModal(null)}
           onConfirm={handleDecide}
+          tutorialTarget={tutorialStepDef?.target}
         />
       )}
 
@@ -742,10 +846,32 @@ export default function InspectionEnvironment() {
           step={tutorialStep}
           onSkipStep={() => setTutorialStep((n) => (n === null ? n : n + 1))}
           onEnd={endTutorial}
+          getWorldTarget={getTutorialWorldTarget}
+          showPointer
+          compact={orbitalActive || vehicleInspect || clipboardOpen || stnkInspect3D.zoom > 0}
+          targetOverride={tutorialTarget}
         />
       )}
       {phase === 'result' && (
         <ResultScreen game={game} progression={progression} onRestart={startShift} />
+      )}
+
+      {/* ── Orbital 3D Vehicle Inspection ─────────────────────────────────── */}
+      {playing && !feedback && !decisionModal && !clipboardOpen && !bookOpen && (
+        <VehicleInspectionOverlay
+          key={orbitalActive ? 'inspection' : 'booth'}
+          vehicleAtBay={vehicleAtBay}
+          inspectionActive={orbitalActive}
+          inspectionReady={orbitalReady}
+          isTransitioning={orbitalTransitioning}
+          hotspots={activeHotspots}
+          projectHotspot={projectHotspot}
+          vehicleButtonPos={vehicleButtonPos}
+          inspectionRequested={inspectionRequested}
+          tutorialTarget={tutorialTarget}
+          onEnter={handleEnterOrbital}
+          onExit={handleExitOrbital}
+        />
       )}
     </div>
   )

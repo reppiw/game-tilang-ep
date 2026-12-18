@@ -1,6 +1,6 @@
 import { STNK_FIELDS } from './stnkData.js'
 
-export const SHIFT_SIZE = 8
+export const SHIFT_SIZE = 4
 
 const POINTS = {
   correct: 100,

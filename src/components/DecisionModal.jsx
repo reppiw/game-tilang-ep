@@ -25,6 +25,7 @@ export default function DecisionModal({
   onRecheckStnk,
   onClose,
   onConfirm,
+  tutorialTarget,
 }) {
   const [selectedAction, setSelectedAction] = useState(null)
 
@@ -86,7 +87,10 @@ export default function DecisionModal({
           <p className="mb-2 text-[11px] font-bold tracking-wider text-slate-300 uppercase">
             Pilih Keputusan Akhir Pemeriksaan:
           </p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div
+            data-tutorial-target={tutorialTarget === 'choose' && !selectedAction ? 'choose' : undefined}
+            className="grid grid-cols-1 gap-2 rounded-xl sm:grid-cols-3"
+          >
             {ACTION_ORDER.map((key, idx) => {
               const info = ACTIONS[key]
               const isSelected = selectedAction === key
@@ -121,6 +125,7 @@ export default function DecisionModal({
             type="button"
             disabled={!selectedAction}
             onClick={() => selectedAction && onConfirm(selectedAction)}
+            data-tutorial-target={tutorialTarget === 'choose' && selectedAction ? 'choose' : undefined}
             className="rounded-xl bg-amber-400 px-5 py-2 text-xs font-extrabold tracking-wider text-slate-950 uppercase transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
           >
             Tetapkan Keputusan

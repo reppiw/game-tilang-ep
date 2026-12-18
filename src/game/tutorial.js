@@ -21,6 +21,7 @@ export function markTutorialSeen() {
 export const TUTORIAL_STEPS = [
   {
     id: 'greet',
+    target: 'greet',
     title: 'Minta STNK ke pengendara',
     body: 'Tunggu motor berhenti di pos dan pengendara turun. Panel dialog akan muncul di bawah layar.',
     actions: [
@@ -31,6 +32,8 @@ export const TUTORIAL_STEPS = [
   },
   {
     id: 'viewStnk',
+    target: 'viewStnk',
+    worldTarget: 'stnk',
     title: 'Lihat STNK dari dekat',
     body: 'Setelah STNK ada di tangan Anda, buka dan baca isinya.',
     actions: [
@@ -43,6 +46,8 @@ export const TUTORIAL_STEPS = [
   },
   {
     id: 'mark',
+    target: 'mark',
+    worldTarget: 'clipboard',
     title: 'Jawab pertanyaan di papan cek',
     body: 'Papan cek (papan cokelat berklip di atas meja) hanya berisi pertanyaan untuk tiap baris STNK, tanpa menampilkan datanya. Jawab dengan membandingkan STNK dan motor.',
     actions: [
@@ -56,23 +61,27 @@ export const TUTORIAL_STEPS = [
   },
   {
     id: 'sides',
+    target: 'sides',
+    worldTarget: 'vehicle',
     title: 'Periksa fisik kendaraan',
     body: 'Cocokkan motor yang asli dengan STNK dan cari modifikasi yang melanggar aturan.',
     actions: [
       'Tutup STNK atau papan dulu kalau masih terbuka (tombol X atau Esc).',
-      'Klik motor, lalu tahan klik kiri dan geser mouse untuk memutarnya. Untuk selesai, klik motor lagi, klik tombol X, atau tekan Esc.',
+      'Klik ikon kaca pembesar "Periksa kendaraan" di dekat motor untuk membuka inspeksi fisik.',
+      'Seret mouse untuk mengorbitkan kamera. Gunakan panah kiri atau kanan untuk berpindah cepat antar sisi.',
+      'Klik ikon kaca pembesar di dekat komponen untuk melihat detail gambar, lalu cocokkan dengan STNK.',
       'Bandingkan pelat nomor di motor dengan nomor registrasi di STNK.',
-      'Lihat knalpot, lampu, spion, dan bentuk motor, lalu cocokkan dengan jenis kendaraan di STNK.',
-      'Lihat minimal 2 sisi motor. Panah kiri atau kanan di keyboard melompat antar sisi.',
+      'Setelah memeriksa minimal 2 sisi, tekan tombol "Kembali" atau Esc untuk menutup inspeksi dan melanjutkan.',
     ],
-    done: (c) => c.sidesCount >= 2,
+    done: (c) => c.sidesCount >= 2 && !c.vehicleInspectionActive,
   },
   {
     id: 'book',
+    target: 'book',
     title: 'Buka Buku Pabrik',
     body: 'Buku Pabrik berisi spesifikasi asli tiap tipe motor, untuk dibandingkan dengan data di STNK.',
     actions: [
-      'Kalau dialog pengendara masih terbuka, klik "Periksa Kendaraan" untuk menutupnya.',
+      'Jika dialog masih terbuka, buka inspeksi lewat ikon kaca pembesar dekat motor, lalu tekan "Kembali" untuk melanjutkan.',
       'Klik tombol "Buku Pabrik" yang berkedip di bawah layar. Buku langsung terbuka di halaman tipe motor ini.',
     ],
     highlight: 'book',
@@ -80,6 +89,7 @@ export const TUTORIAL_STEPS = [
   },
   {
     id: 'engine',
+    target: 'engine',
     title: 'Cek mesin',
     body: 'Ukur kapasitas mesin motor yang asli, lalu bandingkan dengan STNK dan buku.',
     actions: [
@@ -91,6 +101,7 @@ export const TUTORIAL_STEPS = [
   },
   {
     id: 'decide',
+    target: 'decide',
     title: 'Buka jendela keputusan',
     body: 'Kalau merasa pemeriksaan sudah cukup, saatnya mengambil keputusan.',
     actions: [
@@ -104,6 +115,7 @@ export const TUTORIAL_STEPS = [
   },
   {
     id: 'choose',
+    target: 'choose',
     title: 'Pilih keputusan',
     body: 'Pilih salah satu dari tiga keputusan, lalu klik "Tetapkan Keputusan".',
     actions: [

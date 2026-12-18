@@ -98,6 +98,7 @@ export default function FactoryBookModal({
         <button
           type="button"
           onClick={onCheckEngine}
+          data-tutorial-target="engine"
           className="shrink-0 rounded bg-emerald-800 px-3 py-1 font-bold text-emerald-50 hover:bg-emerald-700"
         >
           Cek Mesin

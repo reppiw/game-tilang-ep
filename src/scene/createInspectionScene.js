@@ -9,6 +9,7 @@ import { VehicleQueueManager } from './vehicles/VehicleQueueManager'
 import { SceneOptimizer } from './optimization/SceneOptimizer'
 import { StnkHandoffManager } from './stnk/StnkHandoffManager'
 import { InspectionClipboardManager } from './clipboard/InspectionClipboardManager'
+import { VehicleInspectionMode } from './vehicles/VehicleInspectionMode'
 
 
 const BOOTH_CAMERA_POS = new THREE.Vector3(0.0, 1.88, -7.25)
@@ -139,6 +140,7 @@ export function createInspectionScene(container, callbacks = {}) {
   })
   const stnkHandoff = new StnkHandoffManager(scene, camera, queueManager, onEvent)
   const clipboard = new InspectionClipboardManager(scene, camera)
+  const orbitalInspect = new VehicleInspectionMode(camera)
   queueManager.resetTrialQueue()
 
   const STNK_ROTATE_SPEED = 0.012
@@ -171,6 +173,11 @@ export function createInspectionScene(container, callbacks = {}) {
       stnkHandoff.rotateBy(dx * STNK_ROTATE_SPEED, dy * STNK_ROTATE_SPEED)
       return
     }
+    // Orbital camera saat mode inspeksi aktif
+    if (orbitalInspect.isActive) {
+      orbitalInspect.applyDrag(dx, dy)
+      return
+    }
     if (vehicleInspect) {
       queueManager.rotateInspectBy(dx * VEHICLE_ROTATE_SPEED)
       return
@@ -183,6 +190,8 @@ export function createInspectionScene(container, callbacks = {}) {
   const handlePointerUp = (e) => {
     if (!isDragging) return
     isDragging = false
+    // Jangan proses klik scene saat mode inspeksi orbital aktif
+    if (orbitalInspect.isActive) return
     const moved = Math.hypot(e.clientX - downX, e.clientY - downY)
     if (moved < 6 && e.target === renderer.domElement) {
       const rect = renderer.domElement.getBoundingClientRect()
@@ -224,6 +233,11 @@ export function createInspectionScene(container, callbacks = {}) {
       stnkHandoff.zoomBy(-e.deltaY * 0.0015)
       return
     }
+    // Zoom orbital saat mode inspeksi aktif
+    if (orbitalInspect.isActive) {
+      orbitalInspect.applyZoom(e.deltaY)
+      return
+    }
     targetFov = THREE.MathUtils.clamp(targetFov + e.deltaY * 0.015, MIN_FOV, MAX_FOV)
   }
 
@@ -236,7 +250,12 @@ export function createInspectionScene(container, callbacks = {}) {
   const handleResize = () => {
     const width = container.clientWidth || window.innerWidth
     const height = container.clientHeight || window.innerHeight
-    applyCameraOrientation()
+    if (orbitalInspect.isActive) {
+      camera.aspect = width / Math.max(height, 1)
+      camera.updateProjectionMatrix()
+    } else {
+      applyCameraOrientation()
+    }
     renderer.setSize(width, height)
   }
   window.addEventListener('resize', handleResize)
@@ -286,8 +305,19 @@ export function createInspectionScene(container, callbacks = {}) {
 
     beaconDomeMat.emissiveIntensity = 0.8 + Math.sin(elapsed * 4.2) * 0.6
 
-    currentFov += (targetFov - currentFov) * 0.14
-    applyCameraOrientation()
+    // Update orbital inspection camera — override kamera utama saat aktif
+    const orbResult = orbitalInspect.update(dt)
+    if (!orbResult.active) {
+      currentFov += (targetFov - currentFov) * 0.14
+      applyCameraOrientation()
+    } else if (orbResult.fovTarget !== null) {
+      currentFov += (orbResult.fovTarget - currentFov) * 0.1
+      const aspect = (container.clientWidth || window.innerWidth) / Math.max(container.clientHeight || window.innerHeight, 1)
+      camera.aspect = aspect
+      camera.fov = THREE.MathUtils.clamp(currentFov, MIN_FOV, 62)
+      camera.updateProjectionMatrix()
+    }
+
     stnkHandoff.update(dt)
     clipboard.update(dt)
 
@@ -303,10 +333,69 @@ export function createInspectionScene(container, callbacks = {}) {
   }
   animate()
 
+  const projectWorldPoint = (world) => {
+    const width = container.clientWidth || window.innerWidth
+    const height = container.clientHeight || window.innerHeight
+    if (orbitalInspect.isActive) {
+      return orbitalInspect.projectToScreen(world, width, height)
+    }
+
+    const ndc = world.clone()
+    ndc.project(camera)
+    if (ndc.z > 1) return null
+    const x = (ndc.x * 0.5 + 0.5) * width
+    const y = (-ndc.y * 0.5 + 0.5) * height
+    const margin = 60
+    if (x < -margin || x > width + margin || y < -margin || y > height + margin) return null
+    return { x, y }
+  }
+
   return {
     resetCamera,
     zoomBy,
     setFocusVehicle,
+    // ── Orbital inspection camera API ────────────────────────────────────────
+    enterOrbitalInspect(onDone) {
+      const vehicle = queueManager.getInspectingVehicle()
+      orbitalInspect.enter(currentFov, onDone, vehicle?.model.group)
+    },
+    exitOrbitalInspect(onDone) {
+      orbitalInspect.exit(() => {
+        // Restore ke booth POV
+        yawOffset = 0
+        pitchOffset = 0
+        targetFov = DEFAULT_FOV
+        currentFov = DEFAULT_FOV
+        applyCameraOrientation()
+        onDone?.()
+      })
+    },
+    isOrbitalInspectActive() {
+      return orbitalInspect.isActive
+    },
+    /**
+     * Proyeksikan titik 3D (anchor relatif ke vehicle group) ke koordinat screen.
+     * Bekerja di semua mode kamera (booth maupun orbital).
+     * @param {{ x, y, z }} anchor - posisi LOCAL di vehicle group
+     * @returns {{ x, y } | null}
+     */
+    projectVehicleAnchor(anchor) {
+      const v = queueManager.getInspectingVehicle()
+      if (!v || !anchor) return null
+      const world = new THREE.Vector3(anchor.x, anchor.y, anchor.z)
+      v.model.group.localToWorld(world)
+      return projectWorldPoint(world)
+    },
+    projectClipboardCenter() {
+      const world = clipboard.root.getWorldPosition(new THREE.Vector3())
+      return projectWorldPoint(world)
+    },
+    projectStnkCenter() {
+      if (!stnkHandoff.stnkRoot.visible) return null
+      const world = stnkHandoff.stnkRoot.getWorldPosition(new THREE.Vector3())
+      return projectWorldPoint(world)
+    },
+    // ─────────────────────────────────────────────────────────────────────────
     completeAndCallNext: () => {
       stnkHandoff.reset()
       return queueManager.completeCurrentAndCallNext()

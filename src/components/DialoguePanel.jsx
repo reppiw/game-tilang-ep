@@ -55,7 +55,6 @@ export default function DialoguePanel({
   onSelectChoice,
   onBackToOpening,
   onOpenStnk,
-  onClose,
 }) {
   if (!node) return null
 
@@ -79,6 +78,7 @@ export default function DialoguePanel({
                   key={choice.id}
                   type="button"
                   onClick={() => onSelectChoice(choice)}
+                  data-tutorial-target={choice.id === 'ask_stnk' ? 'greet' : undefined}
                   className="flex min-h-[3.1rem] w-full items-center gap-3 py-2.5 pr-4 pl-9 text-left text-sm font-extrabold text-[#0f1d4b] drop-shadow-lg transition hover:-translate-x-0.5 hover:brightness-105 active:translate-y-0 sm:min-h-[3.4rem] sm:pr-5 sm:pl-11 sm:text-base"
                   style={{
                     backgroundImage: `url(${optionImg})`,
@@ -100,6 +100,7 @@ export default function DialoguePanel({
                   type="button"
                   disabled={stnkStatus === 'handing'}
                   onClick={onOpenStnk}
+                  data-tutorial-target="viewStnk"
                   className="rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-extrabold text-slate-950 shadow-xl transition hover:bg-amber-300 disabled:cursor-wait disabled:bg-amber-400/50 disabled:text-slate-900"
                 >
                   {stnkStatus === 'handing' ? 'Menyerahkan STNK...' : 'Lihat STNK'}
@@ -111,13 +112,6 @@ export default function DialoguePanel({
                 className="rounded-xl border-2 border-[#4b6cb7] bg-[#1a2752]/95 px-5 py-2.5 text-sm font-bold text-sky-100 shadow-xl transition hover:border-sky-300 hover:bg-[#243774]"
               >
                 Lanjutkan Percakapan
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-xl bg-slate-900/95 px-5 py-2.5 text-sm font-semibold text-slate-200 shadow-xl transition hover:bg-slate-800"
-              >
-                Periksa Kendaraan
               </button>
             </div>
           )}
